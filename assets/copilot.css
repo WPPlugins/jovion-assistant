@@ -1,0 +1,53 @@
+/* JOVION Editor Copilot — sidebar styles (M6.13).
+   Copper accents on Gutenberg-native components. */
+
+.jovion-copilot-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 8px;
+}
+.jovion-copilot-actions .jovion-copilot-action {
+	border-color: #CA8459;
+	color: #1e1e1e;
+}
+.jovion-copilot-actions .jovion-copilot-action:hover:not(:disabled) {
+	background: #FABA8E;
+	border-color: #CA8459;
+	color: #000;
+}
+.jovion-copilot-hint {
+	font-size: 12px;
+	color: #757575;
+	margin: 4px 0 8px;
+}
+.jovion-copilot-busy {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 10px 16px;
+	font-size: 12px;
+}
+.jovion-copilot-result {
+	padding: 12px 16px;
+	border-top: 1px solid #e0e0e0;
+}
+.jovion-copilot-result-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 8px;
+}
+.jovion-copilot-title-option {
+	display: block;
+	width: 100%;
+	height: auto;
+	margin-bottom: 6px;
+	text-align: left;
+	white-space: normal;
+	border-color: #CA8459;
+}
+.jovion-copilot-title-option:hover {
+	background: #FABA8E;
+	color: #000;
+}

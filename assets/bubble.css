@@ -1,0 +1,1450 @@
+/* JOVION AI Assistant — floating assistant bubble + command centre.
+ *
+ * Was 1,447 lines printed inline from Bubble_Renderer::render_styles() on both
+ * admin_footer and wp_footer. The wordpress.org review asked for styles to be
+ * enqueued; as a file this is also cached between page views.
+ *
+ * Four declarations are NOT here — the launcher/panel anchor position, the
+ * launcher gradient and the panel's transform-origin all depend on the admin's
+ * chosen position and theme. They are appended by render_styles() through
+ * wp_add_inline_style(). That is safe against the mobile rules at the foot of
+ * this file because those carry !important and still win.
+ */
+
+/* ============================================================
+   JOVION AI Assistant — Command Center
+   The jovionwp.com command-center panel, brought into wp-admin:
+   black ground, copper hairlines, square corners, mono labels in
+   wide tracking, and three columns — system status and tasks on
+   the left, the activity stream in the middle, ability modules
+   and WordPress vitals on the right.
+   ============================================================ */
+
+/* Scoped CSS variables on the launcher + panel only. */
+#jovion-bubble-toggle, #jovion-bubble-window {
+    --pp-orange: #CA8459;
+    --pp-orange-soft: #FABA8E;
+    --jv-font: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    /* IBM Plex Mono is the site's label face; wp-admin doesn't load
+       webfonts, so the system mono stack carries it when absent. */
+    --jv-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --jv-display: 'Archivo', 'Inter', -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Dark tokens — the command center's native palette. */
+#jovion-bubble-window[data-theme="dark"] {
+    --jv-bg: #030303;
+    --jv-surface: #0a0908;
+    --jv-fg: #EDE8E3;
+    --jv-dim: #9A948E;
+    --jv-faint: #5C5751;
+    --jv-line: rgba(255,255,255,0.07);
+    --jv-line-strong: rgba(255,255,255,0.12);
+    --jv-copper-line: rgba(202,132,89,0.16);
+    --jv-copper-06: rgba(202,132,89,0.06);
+    --jv-track: rgba(255,255,255,0.06);
+    --jv-online: #00C853;
+    --jv-online-rgb: 0, 200, 83;
+    --jv-ai-text: #EDE8E3;
+    --jv-shadow: 0 40px 90px rgba(0,0,0,0.72);
+}
+/* Light tokens — copper darkens to #9C5228 so it still passes
+   contrast on white, exactly as the site's light theme does. */
+#jovion-bubble-window[data-theme="light"] {
+    --pp-orange: #9C5228;
+    --pp-orange-soft: #83421C;
+    --jv-bg: #FFFFFF;
+    --jv-surface: #FBF9F7;
+    --jv-fg: #1A1512;
+    --jv-dim: #5C534A;
+    --jv-faint: #6E6459;
+    --jv-line: rgba(26,18,12,0.12);
+    --jv-line-strong: rgba(26,18,12,0.18);
+    --jv-copper-line: rgba(156,82,40,0.22);
+    --jv-copper-06: rgba(156,82,40,0.05);
+    --jv-track: rgba(26,18,12,0.10);
+    --jv-online: #0C7C32;
+    --jv-online-rgb: 12, 124, 50;
+    --jv-ai-text: #1A1512;
+    --jv-shadow: 0 30px 60px rgba(92,66,44,0.18);
+}
+
+/* M6.29.29: wp-admin's common.css styles bare elements across the
+   whole admin — `li { margin-bottom: 6px }`, `p { margin: 1em 0 }`,
+   `ul { margin: 0 0 1em 2em }` — and those leak into this panel.
+   The li rule is the costly one: the right column's 11 list items
+   quietly collected 66px of margin, which is what pushed ABILITY
+   MODULES + WORDPRESS past the column at the panel's minimum height
+   and produced a scrollbar. Reset here rather than per-rule, so
+   nothing else drifts as the admin's stylesheet changes.
+
+   Safe to blanket: the transcript renderer only ever emits
+   <pre>/<code>/<a>/<strong>/<em>/<br>, never a list or paragraph,
+   so no reply formatting is flattened by this. .jv-h is a <p> with
+   a class, so it outranks this and keeps its own spacing. */
+#jovion-bubble-window ul,
+#jovion-bubble-window ol,
+#jovion-bubble-window li,
+#jovion-bubble-window p,
+#jovion-bubble-window h1,
+#jovion-bubble-window h2,
+#jovion-bubble-window h3 {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* Launcher (closed state) — pulsing logomark bubble. */
+#jovion-bubble-toggle {
+    position: fixed;
+    bottom: 24px;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    /* M6.29.29: the static ring is now solid copper rather than a
+       near-invisible 8% white hairline — it reads as the frame the
+       animated pulse expands out of, matching the front-end
+       chatbot's launcher. The padding gives the artwork room inside
+       that ring instead of running under it. */
+    border: 2px solid var(--pp-orange);
+    cursor: pointer;
+    padding: 4px;
+    z-index: 99998;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.45),
+                0 0 0 1px rgba(202,132,89,0.35),
+                0 0 24px rgba(202,132,89,0.28);
+    transition: transform 0.2s, box-shadow 0.3s;
+}
+#jovion-bubble-toggle:hover {
+    /* Compose with --jv-pos-x so hover doesn't lose the
+       translateX(-50%) on bottom-center installs. */
+    transform: translateX(var(--jv-pos-x, 0)) translateY(-2px) scale(1.04);
+    border-color: var(--pp-orange-soft);
+    box-shadow: 0 18px 50px rgba(0,0,0,0.55),
+                0 0 0 1px rgba(202,132,89,0.5),
+                0 0 32px rgba(202,132,89,0.45);
+}
+#jovion-bubble-toggle .jv-pulse {
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 1px solid rgba(202,132,89,0.5);
+    animation: jvPulse 2.2s ease-out infinite;
+    pointer-events: none;
+}
+#jovion-bubble-toggle .jv-mark {
+    width: 58%;
+    height: 58%;
+    max-width: 100%;
+    max-height: 100%;
+    color: var(--pp-orange, #CA8459);
+    pointer-events: none;
+    user-select: none;
+    transition: color 0.2s, transform 0.2s;
+}
+/* M6.19.22: the Jovion circuit-J artwork sits on black, so we
+   fill the whole round button and force a black backing. */
+#jovion-bubble-toggle.has-launcher-img { background: #000 !important; }
+#jovion-bubble-toggle .jv-launcher-img {
+    width: 100%;
+    height: 100%;
+    /* `contain`, not `cover`: the padding above only reads as space
+       if the artwork is allowed to shrink into it. */
+    object-fit: contain;
+    border-radius: 50%;
+    pointer-events: none;
+    user-select: none;
+    transition: transform 0.2s;
+}
+#jovion-bubble-toggle:hover .jv-launcher-img { transform: scale(1.05); }
+#jovion-bubble-toggle:hover .jv-mark { color: var(--pp-orange-soft, #FABA8E); }
+@keyframes jvPulse {
+    0%   { transform: scale(1);    opacity: 0.8; }
+    100% { transform: scale(1.45); opacity: 0;   }
+}
+
+/* === Panel shell === */
+#jovion-bubble-window[hidden] { display: none !important; }
+#jovion-bubble-window {
+    position: fixed;
+    bottom: 24px;
+    /* M6.29.29: the three-column command center needs room. The
+       250px side columns plus a workable stream put the floor at
+       1140x700 (JV_MIN_W/JV_MIN_H in the script); the default opens
+       a little above that. Both are clamped to the viewport below. */
+    width: 1220px;
+    height: 740px;
+    max-width: calc(100vw - 48px);
+    max-height: calc(100vh - 48px);
+    background: var(--jv-bg);
+    color: var(--jv-fg);
+    border: 1px solid var(--jv-copper-line);
+    border-radius: 0;   /* square corners — the command center has no rounding */
+    overflow: hidden;
+    z-index: 99999;
+    font-family: var(--jv-font);
+    font-size: 14px;
+    /* Unitless on purpose. wp-admin sets `line-height: 1.4em` on
+       body, and an EM line-height inherits as a computed pixel
+       value, not as a ratio — so every 10px label in here was
+       getting 18.2px line boxes meant for 13px body copy. Across
+       the right column's eleven rows that added ~70px and pushed
+       it into a scrollbar. A unitless value inherits as a ratio
+       and each row computes its own. */
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--jv-shadow);
+    animation: jvPanelIn 0.28s cubic-bezier(.2,.8,.2,1) both;
+}
+/* Copper corner brackets, the same 14px L-marks .panel carries on
+   jovionwp.com. The site hangs them at -1px, outside the frame;
+   ours sit at 0 because the panel clips its overflow, so they
+   double the border at the corners instead of straddling it.
+   pointer-events:none and a lower z-index than .jv-resize (2) keep
+   them clear of the corner drag handles they sit on top of. */
+#jovion-bubble-window::before,
+#jovion-bubble-window::after {
+    content: "";
+    position: absolute;
+    width: 14px; height: 14px;
+    z-index: 1;
+    pointer-events: none;
+}
+#jovion-bubble-window::before {
+    top: 0; left: 0;
+    border-top: 1px solid var(--pp-orange);
+    border-left: 1px solid var(--pp-orange);
+}
+#jovion-bubble-window::after {
+    bottom: 0; right: 0;
+    border-bottom: 1px solid var(--pp-orange);
+    border-right: 1px solid var(--pp-orange);
+}
+@keyframes jvPanelIn {
+    from { opacity: 0; transform: translateX(var(--jv-pos-x, 0)) translateY(20px) scale(0.96); }
+    to   { opacity: 1; transform: translateX(var(--jv-pos-x, 0)) translateY(0)    scale(1);    }
+}
+#jovion-bubble-window.jv-floating {
+    box-shadow: 0 24px 70px rgba(0,0,0,0.55);
+}
+
+/* --- Title bar: logo + wordmark left, status chips right --- */
+#jovion-bubble-window .jv-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 22px;
+    height: 58px;
+    flex: none;
+    border-bottom: 1px solid var(--jv-copper-line);
+    background: linear-gradient(180deg, var(--jv-surface), transparent);
+    cursor: move;   /* M6.27.0: drag the header to float the panel */
+    user-select: none;
+}
+#jovion-bubble-window .jv-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+#jovion-bubble-window .jv-brand-glyph {
+    width: 36px; height: 36px;
+    flex: none;
+    line-height: 0;
+    display: block;
+}
+#jovion-bubble-window .jv-brand-glyph img,
+#jovion-bubble-window .jv-brand-glyph svg {
+    width: 100%; height: 100%;
+    display: block;
+    object-fit: contain;
+}
+#jovion-bubble-window .jv-brand-name {
+    font-family: var(--jv-mono);
+    font-size: 12px;
+    letter-spacing: 0.26em;
+    text-transform: uppercase;
+    color: var(--jv-fg);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+/* M6.29.34: the site being worked on plus the session controls,
+   together at the top right. */
+#jovion-bubble-window .jv-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: none;
+    margin-left: auto;
+}
+
+#jovion-bubble-window .jv-chips {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    flex: none;
+}
+/* Hidden by default: everything they say is stated in full in the
+   left column. They come back at 1024px and below, where that
+   column is dropped and this is the only place the status lives. */
+#jovion-bubble-window .jv-footer .jv-chips { display: none; }
+/* With no footer links, on desktop the footer would be an empty
+   strip. It earns its place again once the chips appear. */
+#jovion-bubble-window .jv-footer.is-bare { display: none; }
+#jovion-bubble-window .jv-chip {
+    font-family: var(--jv-mono);
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--jv-faint);
+    border: 1px solid var(--jv-line);
+    padding: 5px 10px;
+    white-space: nowrap;
+}
+#jovion-bubble-window .jv-chip.on {
+    color: var(--pp-orange-soft);
+    border-color: var(--jv-copper-line);
+    background: var(--jv-copper-06);
+}
+/* M6.27.1 / M6.29.28: the drag affordance only surfaces on hover —
+   the chips own that row otherwise. It keeps its layout space
+   either way, so nothing shifts when it appears. */
+#jovion-bubble-window .jv-drag-hint {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: var(--jv-mono);
+    font-size: 8px;
+    line-height: 1.6;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--jv-faint);
+    text-align: center;
+    pointer-events: none;   /* clicks fall through to the header drag */
+    user-select: none;
+    opacity: 0;
+    transition: opacity 0.25s;
+}
+#jovion-bubble-window .jv-header:hover .jv-drag-hint { opacity: 1; }
+
+/* --- Three-column body --- */
+#jovion-bubble-window .jv-grid {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr) 250px;
+}
+#jovion-bubble-window .jv-col {
+    padding: 18px 20px;
+    overflow-y: auto;
+    /* Explicit, not inherited: with overflow-y:auto and overflow-x
+       left at visible, the computed value becomes auto — so any
+       over-wide child hands the column a horizontal scrollbar.
+       Nothing in a 250px column should ever scroll sideways. */
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+}
+#jovion-bubble-window .jv-col-left  { border-right: 1px solid var(--jv-line); }
+#jovion-bubble-window .jv-col-right { border-left:  1px solid var(--jv-line); }
+
+/* === Focus mode ==========================================
+   Collapsing the side columns to 0fr lets the centre grow to
+   the panel's full width, which is the point — the chat gets
+   the whole box, not a narrow strip with empty gutters.
+
+   The columns slide UNDER the centre rather than shrinking:
+   their content keeps its 250px width (min-width on the inner
+   wrapper) and the track clips it, so the text does not reflow
+   on the way out and reappears exactly as it left. The centre
+   carries the panel background and a higher stacking order so
+   it passes over them.
+
+   grid-template-columns is animatable in every browser this
+   admin runs in; the transform on the columns is what sells
+   the direction of travel. */
+#jovion-bubble-window .jv-grid {
+    overflow: hidden;
+    transition: grid-template-columns .28s cubic-bezier(.4, 0, .2, 1);
+}
+#jovion-bubble-window .jv-col > * { min-width: 210px; }
+#jovion-bubble-window .jv-col {
+    transition: transform .28s cubic-bezier(.4, 0, .2, 1),
+                opacity .18s linear,
+                padding .28s cubic-bezier(.4, 0, .2, 1);
+}
+/* Stacking only — .jv-main already sets background: var(--jv-bg)
+   further down, and that opaque fill is what the columns slide
+   behind. Repeating it here with a different variable would have
+   been a second source of truth for one colour. */
+#jovion-bubble-window .jv-main { position: relative; z-index: 1; }
+#jovion-bubble-window.jv-cols-hidden .jv-grid {
+    grid-template-columns: 0fr minmax(0, 1fr) 0fr;
+}
+#jovion-bubble-window.jv-cols-hidden .jv-col {
+    padding-left: 0; padding-right: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+#jovion-bubble-window.jv-cols-hidden .jv-col-left  { transform: translateX(-24px); border-right: 0; }
+#jovion-bubble-window.jv-cols-hidden .jv-col-right { transform: translateX(24px);  border-left: 0; }
+
+/* The button is a no-op wherever the columns are already gone. */
+#jovion-bubble-window.jv-w1 #jovion-bubble-cols { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    #jovion-bubble-window .jv-grid,
+    #jovion-bubble-window .jv-col { transition: none; }
+}
+
+/* Column headings — 9px copper mono in wide tracking. */
+#jovion-bubble-window .jv-h {
+    font-family: var(--jv-mono);
+    font-size: 9px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--pp-orange);
+    margin: 16px 0 9px;
+}
+#jovion-bubble-window .jv-h:first-child { margin-top: 0; }
+
+/* Key/value rows. */
+#jovion-bubble-window .jv-stats { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+#jovion-bubble-window .jv-stats li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    font-family: var(--jv-mono);
+    font-size: 10px;
+    line-height: 1.4;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--jv-line);
+    color: var(--jv-faint);
+}
+#jovion-bubble-window .jv-stats span { flex: none; }
+#jovion-bubble-window .jv-stats b {
+    font-weight: 400;
+    color: var(--jv-dim);
+    text-align: right;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#jovion-bubble-window .jv-stats b.ok   { color: var(--pp-orange-soft); }
+#jovion-bubble-window .jv-stats b.warn { color: #E0603E; }
+/* M6.30: inherits the row's type so the trail link reads as one
+   more stat, not a button bolted into a status list. */
+#jovion-bubble-window .jv-stats .jv-stat-link {
+    color: var(--pp-orange-soft);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+}
+#jovion-bubble-window .jv-stats .jv-stat-link:hover,
+#jovion-bubble-window .jv-stats .jv-stat-link:focus {
+    border-bottom-color: currentColor;
+}
+
+/* Task meters. */
+#jovion-bubble-window .jv-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+#jovion-bubble-window .jv-tasks li {
+    font-family: var(--jv-mono);
+    font-size: 9.5px;
+    line-height: 1.4;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--jv-faint);
+}
+#jovion-bubble-window .jv-task-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 7px;
+}
+#jovion-bubble-window .jv-tasks em { font-style: normal; color: var(--jv-dim); flex: none; }
+#jovion-bubble-window .jv-bar {
+    display: block;
+    height: 2px;
+    background: var(--jv-track);
+    overflow: hidden;
+}
+#jovion-bubble-window .jv-bar b {
+    display: block;
+    height: 100%;
+    width: var(--w, 0%);
+    background: var(--pp-orange);
+    transition: width 1.2s cubic-bezier(.65,0,.15,1);
+}
+
+/* Provider rows — compact, so they fit under TASKS without the
+   left column ever needing to scroll at the panel's minimum. */
+#jovion-bubble-window .jv-providers {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; gap: 3px;
+}
+#jovion-bubble-window .jv-providers li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    /* Grid items default to min-width:auto, which refuses to shrink
+       below their content — so the ellipsis below never engaged and
+       a long name pushed the whole column sideways instead. */
+    min-width: 0;
+    font-family: var(--jv-mono);
+    font-size: 9.5px;
+    line-height: 1.4;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--jv-faint);
+    padding: 1px 0;
+}
+#jovion-bubble-window .jv-prov-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+}
+#jovion-bubble-window .jv-prov-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#jovion-bubble-window .jv-providers li.is-connected .jv-prov-name { color: var(--jv-dim); }
+/* A dot on the provider currently answering chat — same status
+   green as the LIVE indicator, and the only non-copper accent. */
+#jovion-bubble-window .jv-prov-active {
+    width: 5px; height: 5px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--jv-online);
+    font-style: normal;
+}
+#jovion-bubble-window .jv-prov-btn {
+    flex: none;
+    background: transparent;
+    border: 1px solid var(--jv-line);
+    border-radius: 0;
+    color: var(--jv-faint);
+    font-family: var(--jv-mono);
+    font-size: 8px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    padding: 4px 7px;
+    cursor: pointer;
+    transition: border-color 0.25s, color 0.25s, background 0.25s, opacity 0.2s;
+}
+#jovion-bubble-window .jv-prov-btn:hover:not(:disabled) {
+    border-color: var(--jv-copper-line);
+    background: var(--jv-copper-06);
+    color: var(--pp-orange-soft);
+}
+/* Connected rows offer the destructive action, so their button
+   reads copper — it is the one that changes something. */
+#jovion-bubble-window .jv-providers li.is-connected .jv-prov-btn {
+    border-color: var(--jv-copper-line);
+    color: var(--pp-orange);
+}
+#jovion-bubble-window .jv-prov-btn:disabled { opacity: 0.4; cursor: wait; }
+
+
+/* Refresh control under the WordPress vitals. Same visual weight
+   as a provider button — it is a peer action, not a heading. */
+#jovion-bubble-window .jv-refresh-row { margin: 7px 0 0; text-align: right; }
+#jovion-bubble-window .jv-refresh-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: transparent;
+    border: 1px solid var(--jv-line);
+    border-radius: 0;
+    color: var(--jv-faint);
+    font-family: var(--jv-mono);
+    font-size: 8px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    padding: 4px 7px;
+    cursor: pointer;
+    transition: border-color 0.25s, color 0.25s, background 0.25s, opacity 0.2s;
+}
+#jovion-bubble-window .jv-refresh-btn:hover:not(:disabled) {
+    border-color: var(--jv-copper-line);
+    background: var(--jv-copper-06);
+    color: var(--pp-orange-soft);
+}
+#jovion-bubble-window .jv-refresh-btn svg { width: 10px; height: 10px; display: block; }
+#jovion-bubble-window .jv-refresh-btn:disabled { opacity: 0.55; cursor: wait; }
+/* Spin only while working. Honours reduced-motion by falling back
+   to the dimmed disabled state alone. */
+#jovion-bubble-window .jv-refresh-btn.is-busy svg { animation: jv-spin 0.9s linear infinite; }
+@keyframes jv-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+    #jovion-bubble-window .jv-refresh-btn.is-busy svg { animation: none; }
+}
+
+/* Ability module rows. */
+#jovion-bubble-window .jv-mods { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+#jovion-bubble-window .jv-mods li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--jv-mono);
+    font-size: 10px;
+    line-height: 1.4;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--jv-dim);
+    border: 1px solid var(--jv-line);
+    padding: 7px 12px;
+    transition: border-color 0.3s, color 0.3s, background 0.3s;
+}
+#jovion-bubble-window .jv-mods li:hover {
+    border-color: var(--jv-copper-line);
+    color: var(--pp-orange-soft);
+    background: var(--jv-copper-06);
+}
+#jovion-bubble-window .jv-mods b { font-weight: 400; color: var(--pp-orange); flex: none; }
+
+/* --- Centre column --- */
+#jovion-bubble-window .jv-main {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--jv-bg);
+}
+#jovion-bubble-window .jv-section-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 22px 24px 12px;
+    font-family: var(--jv-mono);
+    font-size: 9px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--pp-orange);
+    flex: none;
+}
+#jovion-bubble-window .jv-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--jv-faint);
+    letter-spacing: 0.18em;
+}
+/* The live dot is the site's status green — the one non-copper
+   accent in the palette, reserved for "this system is up". */
+#jovion-bubble-window .jv-live::before {
+    content: "";
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--jv-online);
+    animation: jvLive 2.4s ease-out infinite;
+}
+@keyframes jvLive {
+    0%   { box-shadow: 0 0 0 0 rgba(var(--jv-online-rgb), 0.55); }
+    100% { box-shadow: 0 0 0 7px rgba(var(--jv-online-rgb), 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    /* Without the pulse the dot needs its own glow to read as live,
+       the same 8px halo the site's status dot carries. */
+    #jovion-bubble-window .jv-live::before {
+        box-shadow: 0 0 8px rgba(var(--jv-online-rgb), 0.8);
+    }
+}
+
+/* --- Conversation, styled as an activity stream --- */
+#jovion-bubble-window .jv-convo {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 4px 24px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scroll-behavior: smooth;
+}
+#jovion-bubble-window .jv-convo::-webkit-scrollbar,
+#jovion-bubble-window .jv-col::-webkit-scrollbar { width: 6px; }
+#jovion-bubble-window .jv-convo::-webkit-scrollbar-track,
+#jovion-bubble-window .jv-col::-webkit-scrollbar-track { background: transparent; }
+#jovion-bubble-window .jv-convo::-webkit-scrollbar-thumb,
+#jovion-bubble-window .jv-col::-webkit-scrollbar-thumb {
+    background: var(--jv-copper-line);
+    border-radius: 0;
+}
+
+#jovion-bubble-window .jovion-msg {
+    max-width: 100%;
+    border-left: 1px solid var(--jv-line);
+    padding-left: 14px;
+}
+/* The stream sits on the floor of its panel and grows upward.
+   `justify-content: flex-end` would do it, but it clips the top
+   entry once the log overflows; an auto top margin on the first
+   entry gets the same look and still scrolls correctly. */
+#jovion-bubble-window .jovion-msg:first-child { margin-top: auto; }
+#jovion-bubble-window .jovion-msg.bot   { border-left-color: var(--jv-copper-line); }
+#jovion-bubble-window .jovion-msg.error { border-left-color: rgba(217,32,32,0.55); }
+
+#jovion-bubble-window .jv-stamp {
+    font-size: 9px;
+    color: var(--jv-faint);
+    letter-spacing: 0.22em;
+    font-family: var(--jv-mono);
+    margin-bottom: 7px;
+    text-transform: uppercase;
+}
+#jovion-bubble-window .jovion-msg.bot .jv-stamp  { color: var(--pp-orange); }
+#jovion-bubble-window .jovion-msg.user .jv-stamp { text-align: left; }
+
+#jovion-bubble-window .jv-body {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--jv-fg);
+    word-wrap: break-word;
+    overflow-wrap: anywhere;
+}
+/* The admin's own turn is echoed like a typed command. */
+#jovion-bubble-window .jovion-msg.user .jv-body {
+    text-align: left;
+    font-style: normal;
+    font-family: var(--jv-mono);
+    font-size: 12.5px;
+    line-height: 1.6;
+    letter-spacing: 0.02em;
+    color: var(--jv-dim);
+}
+#jovion-bubble-window .jovion-msg.user .jv-body::before {
+    content: "> ";
+    color: var(--pp-orange);
+}
+#jovion-bubble-window .jv-body strong { color: var(--pp-orange-soft); font-weight: 600; }
+#jovion-bubble-window .jv-body code {
+    background: var(--jv-copper-06);
+    border: 1px solid var(--jv-line);
+    padding: 1px 5px;
+    border-radius: 0;
+    font-family: var(--jv-mono);
+    font-size: 0.88em;
+    color: var(--pp-orange-soft);
+}
+#jovion-bubble-window .jv-body pre {
+    background: var(--jv-surface);
+    border: 1px solid var(--jv-line);
+    padding: 12px 14px;
+    border-radius: 0;
+    overflow-x: auto;
+    margin: 10px 0;
+    font-family: var(--jv-mono);
+    font-size: 12px;
+    line-height: 1.55;
+    white-space: pre;
+    color: var(--jv-dim);
+}
+#jovion-bubble-window .jv-body pre code { background: none; border: 0; padding: 0; color: inherit; }
+#jovion-bubble-window .jv-body a {
+    color: var(--pp-orange);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+    font-weight: 500;
+    /* Long URLs (e.g. wp-admin edit links) shouldn't blow out the
+       column width. Wrap aggressively. */
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+#jovion-bubble-window .jv-body a:hover {
+    color: var(--pp-orange-soft);
+    text-decoration-thickness: 2px;
+}
+#jovion-bubble-window .jv-body a:active { color: var(--pp-orange); }
+
+#jovion-bubble-window .jovion-msg.error .jv-body {
+    color: #E0603E;
+    font-style: normal;
+    text-align: left;
+    padding: 8px 10px;
+    background: rgba(217,32,32,0.06);
+}
+
+/* Tool-call receipts — the stream's "what it actually did" line. */
+#jovion-bubble-window .jovion-tool-summary {
+    font-family: var(--jv-mono);
+    font-size: 9.5px;
+    color: var(--jv-faint);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    padding: 7px 10px;
+    margin: 4px 0 8px;
+    border: 1px solid var(--jv-line);
+    background: var(--jv-copper-06);
+    border-radius: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+#jovion-bubble-window .jts-label {
+    color: var(--pp-orange);
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+    margin-right: 2px;
+}
+#jovion-bubble-window .jts-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+#jovion-bubble-window .jts-chip {
+    display: inline-block;
+    padding: 3px 7px;
+    border-radius: 0;
+    font-family: var(--jv-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+    text-transform: none;
+    white-space: nowrap;
+    border: 1px solid var(--jv-line);
+    color: var(--jv-dim);
+}
+#jovion-bubble-window .jts-chip.is-ok {
+    background: var(--jv-copper-06);
+    color: var(--pp-orange-soft);
+    border-color: var(--jv-copper-line);
+}
+#jovion-bubble-window .jts-chip.is-err {
+    background: rgba(217,32,32,0.08);
+    color: #E0603E;
+    border-color: rgba(217,32,32,0.35);
+    font-weight: 600;
+}
+#jovion-bubble-window .jovion-tool-error {
+    font-family: var(--jv-mono);
+    font-size: 11px;
+    color: #E0603E;
+    line-height: 1.5;
+    padding: 8px 10px;
+    margin: 0 0 6px;
+    border-left: 2px solid rgba(217,32,32,0.6);
+    background: rgba(217,32,32,0.06);
+    border-radius: 0;
+    word-break: break-word;
+}
+
+/* Typing indicator */
+#jovion-bubble-window .jv-typing {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 12px;
+}
+#jovion-bubble-window .jv-typing span {
+    width: 3px; height: 12px;
+    border-radius: 0;
+    background: var(--pp-orange);
+    transform-origin: bottom;
+    animation: jvDot 1.1s ease-in-out infinite;
+}
+#jovion-bubble-window .jv-typing span:nth-child(2) { animation-delay: 0.16s; }
+#jovion-bubble-window .jv-typing span:nth-child(3) { animation-delay: 0.32s; }
+@keyframes jvDot {
+    0%, 80%, 100% { transform: scaleY(0.25); opacity: 0.45; }
+    40%           { transform: scaleY(1);    opacity: 1;    }
+}
+
+/* --- Input: the command center's prompt --- */
+#jovion-bubble-window .jv-input-wrap {
+    padding: 12px 24px 18px;
+    flex: none;
+}
+/* M6.19.28: voice-status toast — a brief copper-accented strip
+   above the input that fades in then auto-dismisses. */
+#jovion-bubble-window .jv-toast {
+    margin: 0 24px 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--jv-copper-line);
+    border-left: 2px solid var(--pp-orange);
+    border-radius: 0;
+    background: var(--jv-copper-06);
+    color: var(--jv-dim);
+    font-family: var(--jv-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    line-height: 1.45;
+    flex: none;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+#jovion-bubble-window .jv-toast[hidden] { display: none; }
+#jovion-bubble-window .jv-toast.is-visible { opacity: 1; transform: translateY(0); }
+
+#jovion-bubble-window .jv-input-row {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    border: 1px solid var(--jv-copper-line);
+    border-radius: 0;
+    background: var(--jv-copper-06);
+    padding: 14px 14px 14px 16px;
+    transition: border-color 0.3s, box-shadow 0.3s;
+}
+#jovion-bubble-window .jv-input-row:hover,
+#jovion-bubble-window .jv-input-row:focus-within {
+    border-color: var(--pp-orange);
+    box-shadow: 0 0 20px rgba(202,132,89,0.12);
+}
+/* The `>` prompt, matching the site's terminal input. */
+#jovion-bubble-window .jv-input-row::before {
+    content: ">";
+    flex: none;
+    font-family: var(--jv-mono);
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--pp-orange);
+    pointer-events: none;
+}
+#jovion-bubble-window #jovion-bubble-input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    box-shadow: none;
+    color: var(--jv-fg);
+    font-size: 13px;
+    font-family: var(--jv-mono);
+    letter-spacing: 0.02em;
+    padding: 0;
+    margin: 0;
+    resize: none;
+    line-height: 1.55;
+    max-height: 120px;
+    min-height: 20px;
+}
+#jovion-bubble-window #jovion-bubble-input:focus { outline: none; box-shadow: none; }
+#jovion-bubble-window #jovion-bubble-input::placeholder { color: var(--jv-faint); opacity: 1; }
+
+/* RUN — the site's RUN key, sitting inside the prompt box. */
+#jovion-bubble-window #jovion-bubble-send {
+    flex: none;
+    align-self: flex-start;
+    background: transparent;
+    border: 1px solid var(--jv-copper-line);
+    border-radius: 0;
+    cursor: pointer;
+    color: var(--pp-orange);
+    font-family: var(--jv-mono);
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-weight: 500;
+    height: 28px;
+    padding: 0 14px;
+    transition: opacity 0.2s, background 0.25s, border-color 0.25s, color 0.25s;
+}
+#jovion-bubble-window #jovion-bubble-send:hover:not(:disabled) {
+    background: var(--pp-orange);
+    border-color: var(--pp-orange);
+    color: #120c08;
+}
+#jovion-bubble-window #jovion-bubble-send:disabled {
+    opacity: 0.32;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Hint on the left, media buttons on the right, under the box. */
+#jovion-bubble-window .jv-button-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+}
+#jovion-bubble-window .jv-hint {
+    font-size: 9px;
+    font-family: var(--jv-mono);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--jv-faint);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#jovion-bubble-window .jv-media-btns {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+}
+/* M6.27.3: speaking visualizer — fills the space between the hint
+   and the buttons while recording. Bars react to mic level when the
+   Web Audio analyser drives them; otherwise they animate via CSS. */
+#jovion-bubble-window .jv-voice-viz {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    height: 26px;
+}
+#jovion-bubble-window .jv-voice-viz[hidden] { display: none; }
+#jovion-bubble-window .jv-voice-viz span {
+    display: block;
+    width: 3px;
+    height: 100%;
+    border-radius: 0;
+    background: linear-gradient(180deg, var(--pp-orange-soft), var(--pp-orange));
+    transform: scaleY(0.22);
+    transform-origin: center;
+    animation: jvVizBar 0.9s ease-in-out infinite;
+}
+/* M6.28.1: Knight-Rider style — the pulse starts at the centre bar
+   and radiates outward to both edges (centre leads, edges follow). */
+#jovion-bubble-window .jv-voice-viz span:nth-child(1) { animation-delay: 0.30s; }
+#jovion-bubble-window .jv-voice-viz span:nth-child(2) { animation-delay: 0.20s; }
+#jovion-bubble-window .jv-voice-viz span:nth-child(3) { animation-delay: 0.10s; }
+#jovion-bubble-window .jv-voice-viz span:nth-child(4) { animation-delay: 0s;    }
+#jovion-bubble-window .jv-voice-viz span:nth-child(5) { animation-delay: 0.10s; }
+#jovion-bubble-window .jv-voice-viz span:nth-child(6) { animation-delay: 0.20s; }
+#jovion-bubble-window .jv-voice-viz span:nth-child(7) { animation-delay: 0.30s; }
+@keyframes jvVizBar { 0%, 100% { transform: scaleY(0.22); } 50% { transform: scaleY(1); } }
+#jovion-bubble-window .jv-voice-viz.is-reactive span {
+    animation: none;
+    transition: transform 0.07s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+    #jovion-bubble-window .jv-voice-viz span { animation-duration: 1.8s; }
+    #jovion-bubble-window .jv-live::before { animation: none; }
+    #jovion-bubble-toggle .jv-pulse { animation: none; }
+    #jovion-bubble-window .jv-bar b { transition: none; }
+}
+
+/* Icon buttons — square, hairline-bordered, copper line art. */
+#jovion-bubble-window #jovion-bubble-mic,
+#jovion-bubble-window #jovion-bubble-speak,
+#jovion-bubble-window #jovion-bubble-attach {
+    width: 36px;
+    height: 36px;
+    background: transparent;
+    border: 1px solid var(--jv-copper-line);
+    border-radius: 0;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.8;
+    color: var(--pp-orange);
+    transition: opacity 0.2s, border-color 0.25s, background 0.25s, color 0.25s;
+}
+#jovion-bubble-window .jv-media-btns button svg {
+    width: 16px; height: 16px;
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.35;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+#jovion-bubble-window #jovion-bubble-mic:hover,
+#jovion-bubble-window #jovion-bubble-speak:hover,
+#jovion-bubble-window #jovion-bubble-attach:hover {
+    opacity: 1;
+    border-color: var(--pp-orange);
+    background: var(--jv-copper-06);
+}
+/* The mic's active states fill solid copper, so its glyph inverts.
+   The speak/attach states are a copper *wash*, not a fill — a dark
+   glyph would vanish into them, so those brighten instead. */
+#jovion-bubble-window #jovion-bubble-mic.is-on,
+#jovion-bubble-window #jovion-bubble-mic.is-voice { color: #120c08; }
+#jovion-bubble-window #jovion-bubble-speak.is-on,
+#jovion-bubble-window #jovion-bubble-attach.is-loaded { color: var(--pp-orange-soft); }
+#jovion-bubble-window #jovion-bubble-mic.is-on {
+    opacity: 1;
+    background: var(--pp-orange);
+    border-color: var(--pp-orange);
+    animation: jvMicPulse 1.2s infinite;
+}
+/* M6.19.23: hands-free voice mode (tapped on) — steady ring;
+   unsupported (e.g. Firefox) — dimmed/informational. */
+#jovion-bubble-window #jovion-bubble-mic.is-voice {
+    opacity: 1;
+    background: var(--pp-orange);
+    border-color: var(--pp-orange);
+    box-shadow: 0 0 0 3px rgba(202,132,89,0.28);
+}
+#jovion-bubble-window #jovion-bubble-mic.is-unsupported { opacity: 0.45; }
+/* M6.19.24: uploading audio for server-side transcription. */
+#jovion-bubble-window #jovion-bubble-mic.is-transcribing {
+    opacity: 1;
+    border-color: var(--pp-orange);
+    animation: jvMicPulse 0.8s infinite;
+}
+#jovion-bubble-window #jovion-bubble-speak.is-on {
+    opacity: 1;
+    background: rgba(202,132,89,0.3);
+    border-color: var(--pp-orange);
+}
+#jovion-bubble-window #jovion-bubble-attach.is-loaded {
+    opacity: 1;
+    background: rgba(202,132,89,0.26);
+    border-color: var(--pp-orange);
+}
+@keyframes jvMicPulse { 50% { opacity: 0.55; } }
+
+/* --- Footer: session controls bottom-left, target site right --- */
+#jovion-bubble-window .jv-footer {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 22px;
+    height: 46px;
+    border-top: 1px solid var(--jv-copper-line);
+    background: linear-gradient(0deg, var(--jv-surface), transparent);
+}
+#jovion-bubble-window .jv-rail-actions {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+}
+#jovion-bubble-window .jv-rail-actions button {
+    width: 28px; height: 28px;
+    border-radius: 0;
+    background: transparent;
+    border: 1px solid var(--jv-line);
+    color: var(--jv-dim);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.25s, color 0.25s, background 0.25s;
+    font-family: inherit;
+    line-height: 1;
+    padding: 0;
+}
+#jovion-bubble-window .jv-rail-actions button svg {
+    width: 14px; height: 14px;
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+/* The bin's circuit nodes are filled dots, not strokes. */
+#jovion-bubble-window .jv-rail-actions button svg .jv-node {
+    fill: currentColor;
+    stroke: none;
+}
+#jovion-bubble-window .jv-rail-actions button:hover,
+#jovion-bubble-window .jv-rail-actions button:focus-visible {
+    outline: none;
+    border-color: var(--jv-copper-line);
+    background: var(--jv-copper-06);
+    color: var(--pp-orange-soft);
+}
+#jovion-bubble-window .jv-rail-actions button.jv-close:hover {
+    border-color: var(--pp-orange);
+    color: var(--pp-orange);
+}
+/* Upgrade CTAs, centred in the footer between the session controls
+   and the target site. Anchors, not buttons — they navigate to the
+   License screen, and should behave like links (middle-click, open
+   in a new tab) rather than pretending to be actions. */
+#jovion-bubble-window .jv-upgrade {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+#jovion-bubble-window .jv-upgrade-btn {
+    font-family: var(--jv-mono);
+    font-size: 8.5px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--jv-dim);
+    border: 1px solid var(--jv-line);
+    padding: 5px 12px;
+    white-space: nowrap;
+    transition: border-color 0.25s, color 0.25s, background 0.25s;
+}
+#jovion-bubble-window .jv-upgrade-btn:hover {
+    border-color: var(--pp-orange);
+    background: var(--jv-copper-06);
+    color: var(--pp-orange-soft);
+}
+#jovion-bubble-window .jv-upgrade-btn.is-primary {
+    border-color: var(--jv-copper-line);
+    color: var(--pp-orange);
+}
+#jovion-bubble-window .jv-upgrade-btn.is-primary:hover {
+    background: var(--pp-orange);
+    border-color: var(--pp-orange);
+    color: #120c08;
+}
+/* The footer gets crowded first — drop the CTAs before anything
+   that carries state. */
+#jovion-bubble-window.jv-w1 .jv-upgrade { display: none; }
+
+/* With the chips hidden on desktop the footer holds only this, so
+   it takes the right-hand end itself rather than relying on
+   space-between to put it there. */
+#jovion-bubble-window .jv-upgrade { margin-left: auto; }
+
+#jovion-bubble-window .jv-meta {
+    font-family: var(--jv-mono);
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--jv-faint);
+    text-align: right;
+    white-space: nowrap;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+#jovion-bubble-window .jv-meta .jv-domain { color: var(--jv-dim); }
+
+/* ---------------------------------------------------------------
+   M6.29.22: image attachments. A screenshot the admin attaches
+   rides along with the next message so JOVION can actually LOOK
+   at the page/builder canvas being described.
+   --------------------------------------------------------------- */
+#jovion-bubble-window .jv-attach-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+#jovion-bubble-window .jv-attach-strip[hidden] { display: none; }
+#jovion-bubble-window .jv-attach-item {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    border: 1px solid var(--jv-copper-line);
+    border-radius: 0;
+    overflow: hidden;
+    background: var(--jv-copper-06);
+    flex: 0 0 auto;
+}
+#jovion-bubble-window .jv-attach-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+#jovion-bubble-window .jv-attach-item .jv-attach-x {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 18px;
+    height: 18px;
+    border: none;
+    border-radius: 0;
+    background: rgba(0,0,0,0.78);
+    color: var(--pp-orange);
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+#jovion-bubble-window .jv-attach-item .jv-attach-x:hover {
+    background: var(--pp-orange);
+    color: #120c08;
+}
+#jovion-bubble-window .jv-attach-item.is-working {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--jv-mono);
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--jv-faint);
+}
+/* Sent attachments, shown inside the admin's own stream entry. */
+#jovion-bubble-window .jv-msg-images {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+#jovion-bubble-window .jv-msg-images img {
+    max-width: 160px;
+    max-height: 120px;
+    border: 1px solid var(--jv-copper-line);
+    border-radius: 0;
+    cursor: zoom-in;
+    display: block;
+}
+/* Drag-and-drop target state for the whole panel. */
+#jovion-bubble-window.is-dropping {
+    outline: 1px dashed var(--pp-orange);
+    outline-offset: -6px;
+}
+
+/* --- Adaptive columns ------------------------------------------
+   These key off the PANEL's own width, set by JS — a viewport
+   media query is the wrong instrument here, since the panel is
+   resizable independently of the window. The floor in applySize()
+   keeps three columns on any normal screen; these tiers only
+   engage when the viewport itself forces the panel narrower.
+   --------------------------------------------------------------- */
+#jovion-bubble-window.jv-w2 .jv-grid { grid-template-columns: 250px minmax(0, 1fr); }
+#jovion-bubble-window.jv-w2 .jv-col-right { display: none; }
+#jovion-bubble-window.jv-w1 .jv-grid { grid-template-columns: minmax(0, 1fr); }
+#jovion-bubble-window.jv-w1 .jv-col { display: none; }
+#jovion-bubble-window.jv-narrow .jv-drag-hint { display: none; }
+#jovion-bubble-window.jv-narrow .jv-chips { display: none; }
+#jovion-bubble-window.jv-narrow .jv-brand-name { letter-spacing: 0.14em; font-size: 10px; }
+#jovion-bubble-window.jv-narrow .jv-meta { display: none; }
+
+/* Resize handles — 4 edges + 4 corners. */
+#jovion-bubble-window .jv-resize { position: absolute; z-index: 2; }
+#jovion-bubble-window .jv-resize-n  { top: -3px;    left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+#jovion-bubble-window .jv-resize-s  { bottom: -3px; left: 8px; right: 8px; height: 6px; cursor: ns-resize; }
+#jovion-bubble-window .jv-resize-w  { top: 8px; bottom: 8px; left: -3px;  width: 6px; cursor: ew-resize; }
+#jovion-bubble-window .jv-resize-e  { top: 8px; bottom: 8px; right: -3px; width: 6px; cursor: ew-resize; }
+#jovion-bubble-window .jv-resize-nw { top: -3px;    left: -3px;  width: 12px; height: 12px; cursor: nwse-resize; }
+#jovion-bubble-window .jv-resize-ne { top: -3px;    right: -3px; width: 12px; height: 12px; cursor: nesw-resize; }
+#jovion-bubble-window .jv-resize-sw { bottom: -3px; left: -3px;  width: 12px; height: 12px; cursor: nesw-resize; }
+#jovion-bubble-window .jv-resize-se { bottom: -3px; right: -3px; width: 12px; height: 12px; cursor: nwse-resize; }
+/* M6.19.40: visible resize grip on the top-right (NE) corner so
+   it's discoverable; all corners/edges remain draggable. */
+#jovion-bubble-window .jv-resize-ne {
+    background:
+        linear-gradient(225deg, transparent 0 45%, var(--jovion-cb-accent, #CA8459) 45% 55%, transparent 55% 65%, var(--jovion-cb-accent, #CA8459) 65% 75%, transparent 75%);
+    opacity: 0.55;
+}
+#jovion-bubble-window .jv-resize-ne:hover { opacity: 1; }
+
+/* Resizing globals — disable text selection + pointer events on contents. */
+body.jv-resizing { user-select: none !important; }
+body.jv-resizing #jovion-bubble-window * { pointer-events: none !important; }
+body.jv-resizing #jovion-bubble-window .jv-resize { pointer-events: auto !important; }
+
+/* --- Tablet and mobile: stream only ----------------------------
+   Two separate tests, because neither catches both cases:
+
+     - (hover: none) and (pointer: coarse) is the standard
+       touch-primary check. It covers a large tablet in landscape,
+       which can be 1366px wide and would otherwise sail past any
+       width query. The two conditions together exclude a
+       touchscreen laptop, where a mouse is still the main input
+       and the columns are worth keeping.
+     - max-width: 1024px catches a small laptop or a narrow browser
+       window, where three columns don't fit regardless of input.
+
+   These sit after the .jv-w1 / .jv-w2 tiers so they win, and they
+   drop the columns outright rather than relying on the JS width
+   tiers — which is what keeps the panel usable if the script is
+   still parsing.
+   --------------------------------------------------------------- */
+@media (max-width: 1024px) {
+    #jovion-bubble-window .jv-grid { grid-template-columns: minmax(0, 1fr); }
+    #jovion-bubble-window .jv-col { display: none; }
+    /* Tablet: columns are hidden by design, so is the toggle. */
+    #jovion-bubble-window #jovion-bubble-cols { display: none; }
+    /* Both columns are gone here by design, so this is the only
+       surviving statement of system status — bottom left, opposite
+       the upgrade CTA. */
+    #jovion-bubble-window .jv-footer .jv-chips { display: flex; }
+    #jovion-bubble-window .jv-footer.is-bare { display: flex; }
+}
+
+/* --- Touch devices: one full-screen sheet -----------------------
+   A phone gets a sheet, not a draggable resizable window, and this
+   block is deliberately heavy-handed about it.
+
+   `inset` with !important overrides top/right/bottom/left, and
+   width/height/transform do the same, because every one of those
+   can be left behind as an INLINE style by a desktop session —
+   applySize() and applyPosition() write them, and they persist to
+   localStorage. Without this a phone inherits a 1140px window
+   floated to a desktop coordinate.
+
+   `position: fixed` is also re-declared for a reason: on the front
+   end this panel renders inside the theme's footer, and a CSS
+   transform ANYWHERE up the ancestor chain re-bases fixed
+   positioning onto that ancestor instead of the viewport — the
+   panel then scrolls away from the viewport with the page. The
+   declaration alone can't defeat that (nothing in CSS can), which
+   is why the script below also re-parents the panel to <body>.
+   --------------------------------------------------------------- */
+@media (hover: none) and (pointer: coarse) {
+    #jovion-bubble-window {
+        position: fixed !important;
+        inset: 8px !important;
+        width: auto !important;
+        height: auto !important;
+        max-width: none !important;
+        max-height: none !important;
+        transform: none !important;
+        animation: none !important;
+    }
+    #jovion-bubble-window .jv-grid { grid-template-columns: minmax(0, 1fr); }
+    #jovion-bubble-window .jv-col { display: none; }
+    /* Touch: the sheet has no columns, so nothing to toggle. */
+    #jovion-bubble-window #jovion-bubble-cols { display: none; }
+    #jovion-bubble-window .jv-resize { display: none; }
+    /* Overrides the 1024px rule above, which this query also
+       matches on a phone: a footer full of wrapping chips costs
+       more here than the status is worth. The session controls
+       stay in the header, which is the one thing a phone must
+       keep reachable. */
+    #jovion-bubble-window .jv-chips,
+    #jovion-bubble-window .jv-footer .jv-chips { display: none; }
+    /* …which makes a link-less footer empty again on a phone. */
+    #jovion-bubble-window .jv-footer.is-bare { display: none; }
+    /* The header has to fit a brand and three controls on a narrow
+       screen; the domain is the part that can go. */
+    #jovion-bubble-window .jv-meta { display: none; }
+    #jovion-bubble-window .jv-drag-hint { display: none; }
+    /* Nothing here drags or resizes, so stop advertising that it does. */
+    #jovion-bubble-window .jv-header { cursor: default; }
+    #jovion-bubble-window .jv-brand-name { font-size: 10px; letter-spacing: 0.14em; }
+    #jovion-bubble-toggle { bottom: 16px; }
+}
+
+/* A narrow desktop window — not a phone, so it keeps its handles. */
+@media (max-width: 480px) and (hover: hover) {
+    #jovion-bubble-window {
+        width: calc(100vw - 24px) !important;
+        height: calc(100vh - 100px) !important;
+        bottom: 88px;
+        right: 12px !important;
+        left: 12px !important;
+    }
+    #jovion-bubble-window .jv-resize { display: none; }
+    #jovion-bubble-window .jv-chips { display: none; }
+}

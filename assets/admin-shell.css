@@ -1,0 +1,1222 @@
+/*!
+ * JOVION AI Assistant — admin shell styles.
+ *
+ * This was 41 KB of CSS printed inline from print_styles() on every admin
+ * page. The wordpress.org review asked for static assets to go through the
+ * enqueue API, and it is right for a second reason: as a real file the browser
+ * can cache it between page loads, which inline CSS can never be.
+ *
+ * Enqueued by Jovion_Assistant_Admin::enqueue_admin_assets(), which already
+ * limits itself to JOVION screens, so the scope is unchanged.
+ */
+
+:root {
+    --pp-orange: #CA8459;
+    --pp-orange-soft: #DCA77F;
+    --ja-dark: #1a1a1a;
+    --ja-fg: #181818;
+    --ja-dim: #787063;
+    --ja-line: #e5e5e5;
+    --ja-line-soft: #f0f0f0;
+    --ja-surface: #f9f8f5;
+    /* Body text rides the system UI stack: it is what wp-admin
+       already uses, and it costs no download. */
+    --ja-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --ja-display: 'Space Grotesk', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --ja-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+/* Override the default WP wrap padding so our orange rail can be flush. */
+#wpbody-content > .ja-wrap { margin: 16px 20px 16px 0; padding: 0; }
+.ja-wrap, .ja-wrap * { box-sizing: border-box; }
+.ja-wrap {
+    font-family: var(--ja-font);
+    color: var(--ja-fg);
+    background: #fff;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: -4px 0 0 var(--pp-orange), 0 1px 4px rgba(0,0,0,0.04);
+    /* M6.28.10: full-width shell. The 1180px cap was removed so the
+       three-zone layout (add-on rail | content | status) can use the
+       whole admin content area — add-on pages with wide builders need
+       the room, and it matches Elementor's full-bleed admin. */
+}
+/* Hide WP's auto "Settings saved." notice — our toast replaces it.
+   Scoped: only when our shell is on the page. */
+body.toplevel_page_jovion-assistant #setting-error-settings_updated,
+body[class*="page_jovion-assistant"] #setting-error-settings_updated,
+body[class*="page_jovion-assistant"] .settings-error.notice-success,
+body[class*="page_jovion-assistant"] .updated.settings-error { display: none !important; }
+
+/* HEADER */
+.ja-header {
+    /* M6.29.17: pure black rather than --ja-dark. The circuit
+       field below needs the darkest possible ground for the
+       copper to read; --ja-dark is left alone since the token
+       is shared with the brand-mark sizing comment and any
+       future panel chrome. */
+    background: #000;
+    color: #fff;
+    padding: 22px 28px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: relative;
+    overflow: hidden;
+}
+/* M6.29.16: animated circuit field behind the header content.
+   Horizontal counterpart of the JOVION page background — traces
+   run left to right, one 1200px tile repeats on x so density
+   stays even at any admin width, and the flow pulses travel in
+   the reading direction. The layer is absolutely positioned so
+   it never joins the flex row; every real child is lifted above
+   it with z-index. */
+.ja-header__circuit {
+    position: absolute;
+    top: 0; right: 0; bottom: 0; left: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+.ja-header__circuit svg {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 120px;
+    display: block;
+}
+.ja-header > *:not(.ja-header__circuit) {
+    position: relative;
+    z-index: 1;
+}
+.jah-tr {
+    fill: none;
+    stroke: rgba(202, 132, 89, .48);
+    stroke-width: 0.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.jah-flow {
+    fill: none;
+    stroke: #FFD3AC;
+    stroke-width: 0.7;
+    stroke-linecap: round;
+    filter: url(#ja-hdr-glow);
+    /* pathLength=100 on every trace, so 1/49 gives exactly two
+       evenly spaced pulses per tile and 100 -> 0 is a whole
+       number of dash periods: the loop has no visible seam.
+       M6.29.17 halved the dash (2 -> 1) so each travelling
+       pulse is a short spark rather than a dash; the gap took
+       the difference to keep the period at 50.
+       Decreasing the offset walks the dashes forward along the
+       path, and every path is authored left to right. */
+    stroke-dasharray: 1 49;
+    stroke-dashoffset: 100;
+    animation: jah-flow 9s linear infinite;
+}
+.jah-dot { fill: rgba(202, 132, 89, .75); }
+.jah-dot.lit { fill: #FFD3AC; animation: jah-throb 3s ease-in-out infinite; }
+@keyframes jah-flow { to { stroke-dashoffset: 0; } }
+@keyframes jah-throb { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+    .jah-flow, .jah-dot.lit { animation: none; }
+}
+.ja-header__logo {
+    width: 76px; height: 76px;
+    max-width: 76px; max-height: 76px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+}
+/* JOVION brand mark — the copper circuit-J on its blue HUD ring.
+   Square aspect (256×256 source, transparent background so it sits
+   directly on --ja-dark with no plate behind it).
+   Hard-clamped so the source PNG can never break containment. */
+.ja-header__logo img {
+    display: block;
+    width: 100%; height: 100%;
+    max-width: 76px; max-height: 76px;
+    object-fit: contain;
+}
+.ja-header__title { font-family: var(--ja-display); font-size: 22px; font-weight: 600; letter-spacing: -0.01em; line-height: 1; margin: 0; color: #fff; }
+.ja-header__sub { font-family: var(--ja-mono); font-size: 10px; color: var(--pp-orange-soft); margin-top: 6px; letter-spacing: 0.12em; text-transform: uppercase; }
+.ja-header__status {
+    margin-left: auto;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-family: var(--ja-mono);
+    font-size: 11px;
+    color: #aaa;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+.ja-status-dot { display:inline-block; width:6px; height:6px; border-radius:50%; }
+.ja-status-dot--on { background: #22c55e; }
+.ja-status-dot--off { background: #888; }
+
+/* TOAST — centered modal-style on every save, auto-dismiss 3s. */
+.ja-toast {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.94);
+    z-index: 100000;             /* above WP admin bar (99999) */
+    background: #16a34a;
+    color: #fff;
+    padding: 16px 28px 16px 22px;
+    border-radius: 10px;
+    font-family: var(--ja-font);
+    font-size: 16px;
+    font-weight: 500;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.28), 0 4px 8px rgba(0,0,0,0.12);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    opacity: 0;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    pointer-events: none;
+}
+.ja-toast.is-visible {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    pointer-events: auto;
+}
+.ja-toast__check {
+    display: inline-flex;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.22);
+    align-items: center; justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+/* TABS */
+.ja-tabs {
+    display: flex;
+    gap: 0;
+    padding: 0 28px;
+    border-bottom: 1px solid var(--ja-line);
+    background: #fff;
+    overflow-x: auto;
+}
+.ja-tabs a {
+    padding: 14px 18px 12px;
+    border-bottom: 2px solid transparent;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ja-dim);
+    font-family: var(--ja-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.15s, border-color 0.15s;
+}
+.ja-tabs a:hover { color: var(--ja-fg); }
+.ja-tabs a.is-active { border-bottom-color: var(--pp-orange); color: var(--ja-fg); }
+/* The upgrade tab is a filled red pill rather than red text: it is
+   the one tab that is not part of the settings sequence, and the
+   fill keeps it legible on the white strip where red-on-white type
+   at 12px would not be. It reverts to an ordinary tab once an add-on
+   is installed — see tabs(). */
+.ja-tabs a.is-upgrade {
+    background: #d63638;
+    color: #fff;
+    font-weight: 700;
+    margin: 6px 0 6px 8px;
+    padding: 8px 16px;
+    border-radius: 4px;
+    border-bottom-color: transparent;
+}
+.ja-tabs a.is-upgrade:hover { background: #b32d2e; color: #fff; }
+.ja-tabs a.is-upgrade.is-active { background: #b32d2e; color: #fff; border-bottom-color: transparent; }
+.ja-tabs a:focus { outline: none; box-shadow: none; }
+
+/* BODY LAYOUT
+   M6.28.10: three-zone grid driven by named areas.
+     - Installs without add-ons (no add-on rail): main + status sidebar.
+     - With an add-on loaded (.has-rail): add-on rail + main + status.
+   Named grid-areas let the status sidebar reflow *below* main at
+   medium widths (instead of wrapping under the rail), and the whole
+   thing stacks vertically on narrow screens. */
+.ja-body {
+    padding: 32px 28px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 240px;
+    grid-template-areas: "main side";
+    gap: 36px;
+    align-items: start;
+}
+.ja-body.has-rail {
+    grid-template-columns: 210px minmax(0, 1fr) 240px;
+    grid-template-areas: "rail main side";
+    gap: 28px;
+}
+.ja-rail    { grid-area: rail; }
+.ja-main    { grid-area: main; min-width: 0; }
+.ja-sidebar { grid-area: side; }
+
+/* Status sidebar reflows under the content when the row gets tight. */
+@media (max-width: 1280px) {
+    .ja-body.has-rail {
+        grid-template-columns: 210px minmax(0, 1fr);
+        grid-template-areas: "rail main" "rail side";
+    }
+    .ja-body:not(.has-rail) {
+        grid-template-columns: 1fr;
+        grid-template-areas: "main" "side";
+    }
+    .ja-sidebar {
+        border-left: none;
+        border-top: 1px solid var(--ja-line-soft);
+        padding-left: 0;
+        padding-top: 24px;
+        margin-top: 8px;
+    }
+}
+/* Narrow: everything stacks; the rail becomes a horizontal strip. */
+@media (max-width: 900px) {
+    .ja-body, .ja-body.has-rail {
+        grid-template-columns: 1fr;
+        grid-template-areas: "rail" "main" "side";
+    }
+    .ja-rail {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        border-right: none;
+        border-bottom: 1px solid var(--ja-line);
+        padding: 0 0 12px;
+        margin-bottom: 4px;
+        position: static;
+    }
+    .ja-rail__label { width: 100%; }
+    .ja-rail__item { border-left: none !important; border-radius: 6px; }
+}
+
+/* PRO RAIL (vertical in-page nav, Elementor-style) */
+.ja-rail {
+    border-right: 1px solid var(--ja-line);
+    padding-right: 18px;
+    position: sticky;
+    top: 40px;
+    align-self: start;
+}
+.ja-rail__label {
+    font-family: var(--ja-mono);
+    font-size: 10px;
+    color: var(--pp-orange);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin: 0 0 10px 12px;
+    font-weight: 600;
+}
+.ja-rail__item {
+    display: block;
+    padding: 9px 12px;
+    margin-bottom: 2px;
+    border-left: 2px solid transparent;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ja-dim);
+    text-decoration: none;
+    border-radius: 0 6px 6px 0;
+    line-height: 1.3;
+    transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+.ja-rail__item:hover {
+    color: var(--ja-fg);
+    background: var(--ja-surface);
+}
+.ja-rail__item.is-active {
+    color: var(--ja-fg);
+    background: rgba(202, 132, 89, 0.10);
+    border-left-color: var(--pp-orange);
+    font-weight: 600;
+}
+.ja-rail__item:focus { outline: none; box-shadow: none; }
+
+/* MAIN COLUMN
+   M6.29.20: one heading voice across every settings tab. The
+   Setup tab is the reference - a mono copper eyebrow over a
+   Space Grotesk 22/600 title in title case - and
+   .ja-section-title is what produces it. The add-on modules
+   emit bare <h1>/<h2>/<h3> instead, which until now fell through
+   to WP's own admin typography, so they are normalised onto the
+   same spec here rather than in ten module files. :not([class])
+   is what keeps that narrow: it catches the plain add-on headings
+   while leaving every classed component heading (plan cards)
+   with its own voice.
+
+   Title case is done with text-transform rather than by editing
+   the strings, so translators, screen readers and copy-paste all
+   still get the original wording. capitalize only ever raises a
+   first letter, so words that are already set in caps - JOVION,
+   API, MCP, DESIGN.md - survive untouched. */
+.ja-main .ja-section-title,
+.ja-main h1:not([class]),
+.ja-main h2:not([class]) {
+    font-family: var(--ja-display);
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0 0 8px;
+    padding: 0;
+    color: var(--ja-fg);
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    text-transform: capitalize;
+}
+/* Sub-headings within a page keep the same family and weight at
+   the smaller step the Tools tab already uses for its cards. */
+.ja-main h3:not([class]) {
+    font-family: var(--ja-display);
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0 0 4px;
+    padding: 0;
+    color: var(--ja-fg);
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    text-transform: capitalize;
+}
+/* Opt-out for any heading whose wording must survive verbatim -
+   a filename, a code identifier, a quoted string. */
+.ja-main .ja-keep-case { text-transform: none; }
+.ja-main p.ja-lede {
+    font-size: 14px;
+    color: #555;
+    margin: 0 0 16px;
+    line-height: 1.6;
+    max-width: 600px;
+}
+.ja-step-label {
+    font-family: var(--ja-mono);
+    font-size: 11px;
+    color: var(--pp-orange);
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+}
+.ja-section { margin-bottom: 32px; }
+/* M6.29.20: an eyebrow and its title are one unit. Several add-on
+   headings carry an inline margin-top for section separation,
+   which would now open a gap between a label and the title it
+   belongs to - so the heading's top margin is zeroed when it
+   directly follows a label, and that separation moves onto the
+   label instead. !important is needed on the first rule only
+   because those add-on margins are inline. :not(:first-child)
+   keeps the Free tabs unchanged: there the label already opens
+   its .ja-section wrapper and needs no extra space. */
+.ja-main .ja-step-label + h1,
+.ja-main .ja-step-label + h2,
+.ja-main .ja-step-label + h3,
+.ja-main .ja-step-label + .ja-section-title { margin-top: 0 !important; }
+.ja-main .ja-step-label:not(:first-child) { margin-top: 28px; }
+.ja-divider { height: 1px; background: var(--ja-line); margin: 0 0 32px; border: 0; }
+
+/* TABLES (form-table override but light-touch) */
+.ja-form-table { width: 100%; max-width: 620px; border-collapse: collapse; }
+.ja-form-table th {
+    text-align: left;
+    font-family: var(--ja-mono);
+    font-size: 11px;
+    color: var(--ja-dim);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 500;
+    vertical-align: top;
+    padding: 14px 14px 14px 0;
+    width: 130px;
+}
+.ja-form-table td {
+    padding: 10px 0;
+    font-family: var(--ja-font);
+    font-size: 14px;
+    color: var(--ja-fg);
+}
+.ja-form-table .description {
+    font-size: 12px;
+    color: #888;
+    margin: 6px 0 0;
+    font-family: inherit;
+}
+
+/* INPUT FIELDS — minimal touch on top of WP defaults */
+.ja-wrap input[type="text"],
+.ja-wrap input[type="password"],
+.ja-wrap input[type="email"],
+.ja-wrap input[type="url"],
+.ja-wrap textarea,
+.ja-wrap select {
+    font-family: var(--ja-font);
+    border-radius: 6px;
+    border-color: #ccc;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+.ja-wrap input:focus,
+.ja-wrap textarea:focus,
+.ja-wrap select:focus {
+    border-color: var(--pp-orange);
+    box-shadow: 0 0 0 1px var(--pp-orange);
+    outline: none;
+}
+.ja-wrap input[type="checkbox"],
+.ja-wrap input[type="radio"] {
+    accent-color: var(--pp-orange);
+}
+
+/* MONO INPUTS for keys, codes, model names */
+.ja-mono-input { font-family: var(--ja-mono) !important; font-size: 13px !important; }
+
+/* BUTTONS — keep WP buttons functional but apply color where useful */
+.ja-wrap .button,
+.ja-wrap .button-primary,
+.ja-wrap button.ja-btn-primary {
+    background: var(--pp-orange) !important;
+    border-color: var(--pp-orange) !important;
+    color: #fff !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    font-weight: 600 !important;
+    border-radius: 6px !important;
+    padding: 6px 18px !important;
+    height: auto !important;
+    line-height: 1.6 !important;
+}
+/* M6.19.39: when a provider is connected, the toggle becomes a
+   neutral "Disconnect" so it reads as the off-switch, not a CTA. */
+.ja-wrap button.jovion-connect-toggle.is-connected {
+    background: #6b7280 !important;
+    border-color: #6b7280 !important;
+}
+/* M6.26.0: after a successful Connect, briefly pulse the inline
+   Save button so people don't forget to persist their choice. */
+@keyframes jovionSavePulse {
+    0%   { transform: scale(1);    box-shadow: 0 0 0 0 rgba(202,132,89,0.65); }
+    50%  { transform: scale(1.06); box-shadow: 0 0 0 8px rgba(202,132,89,0); }
+    100% { transform: scale(1);    box-shadow: 0 0 0 0 rgba(202,132,89,0); }
+}
+.ja-wrap button.jovion-inline-save.jovion-pulse {
+    animation: jovionSavePulse 0.8s ease-out 3;
+}
+@media (prefers-reduced-motion: reduce) {
+    .ja-wrap button.jovion-inline-save.jovion-pulse { animation: none; }
+}
+.ja-wrap .button:hover,
+.ja-wrap .button-primary:hover,
+.ja-wrap button.ja-btn-primary:hover {
+    background: #FABA8E !important;
+    border-color: #CA8459 !important;
+    color: #000 !important;
+}
+.ja-wrap button.ja-btn-secondary {
+    background: #000;
+    color: #fff;
+    border: 1.5px solid transparent; /* reserves space so the hover border doesn't shift layout */
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 9px 14px;
+    cursor: pointer;
+    font-family: inherit;
+}
+.ja-wrap button.ja-btn-secondary:hover { background: #FABA8E; border-color: #CA8459; color: #000; }
+.ja-wrap a.ja-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    background: #fff;
+    border: 1.5px solid var(--ja-fg);
+    color: var(--ja-fg);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    border-radius: 6px;
+    font-family: inherit;
+}
+.ja-wrap a.ja-btn-ghost:hover { background: #FABA8E; border-color: #CA8459; color: #000; }
+/* M6.19.9: copper-filled variant — same brand hover as the
+   outline ghost, but starts filled (used for call-to-action buttons). */
+.ja-wrap a.ja-btn-ghost--copper {
+    background: #CA8459;
+    border-color: #CA8459;
+    color: #fff;
+}
+.ja-wrap a.ja-btn-ghost--copper:hover { background: #FABA8E; border-color: #CA8459; color: #000; }
+
+/* TOGGLES (custom checkbox in a labeled box) */
+.ja-toggle-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--ja-surface);
+    border: 1px solid var(--ja-line);
+    border-radius: 8px;
+    cursor: pointer;
+    max-width: 620px;
+    transition: border-color 0.15s;
+}
+.ja-toggle-card:hover { border-color: #CA8459; }
+.ja-toggle-card input[type="checkbox"] { width: 16px; height: 16px; flex-shrink: 0; }
+.ja-toggle-card .ja-toggle-card__label { font-size: 14px; font-weight: 500; color: var(--ja-fg); display: block; }
+.ja-toggle-card .ja-toggle-card__hint { font-size: 12px; color: #888; margin-top: 2px; display: block; }
+
+/* CALLOUTS */
+.ja-callout {
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 10px 0;
+    max-width: 620px;
+}
+.ja-callout--success { background: #ecfdf5; border-left: 3px solid #22c55e; color: #065f46; }
+.ja-callout--warn    { background: #fef3c7; border-left: 3px solid #f59e0b; color: #92400e; }
+.ja-callout--info    { background: #eff6ff; border-left: 3px solid #3b82f6; color: #1e40af; }
+.ja-callout--error   { background: #fef2f2; border-left: 3px solid #ef4444; color: #991b1b; }
+
+/* INLINE SAVE CONFIRMATION
+   A horizontal strip rendered above the page body whenever a
+   settings save just happened. Replaces the old floating toast —
+   it's harder to miss and doesn't auto-dismiss before the user
+   looks. Visual: green tint, full-width within the page body,
+   subtle border-bottom to delineate from page content. */
+.ja-saved-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    margin: 0 0 18px;
+    background: #ecfdf5;
+    color: #065f46;
+    font-size: 13px;
+    font-weight: 500;
+    border-bottom: 1px solid #86efac;
+}
+.ja-saved-banner__check {
+    color: #22c55e;
+    font-weight: 700;
+    font-size: 14px;
+    line-height: 1;
+}
+.ja-saved-banner__msg { line-height: 1.4; }
+
+/* SAVE BAR */
+.ja-save-bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-top: 16px;
+    border-top: 1px solid var(--ja-line);
+    margin-top: 24px;
+}
+.ja-save-bar .ja-hint { font-size: 12px; color: #888; font-family: var(--ja-mono); }
+
+/* SIDEBAR */
+.ja-sidebar {
+    border-left: 1px solid var(--ja-line-soft);
+    padding-left: 24px;
+}
+.ja-sidebar__label {
+    font-family: var(--ja-mono);
+    font-size: 10px;
+    color: var(--ja-dim);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+}
+.ja-sidebar__item { margin-bottom: 18px; }
+.ja-sidebar__item-label {
+    font-size: 11px;
+    color: #888;
+    margin-bottom: 4px;
+    font-family: var(--ja-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.ja-sidebar__item-value {
+    font-family: var(--ja-display);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--ja-fg);
+    line-height: 1.2;
+}
+.ja-sidebar__item-mono {
+    font-size: 13px;
+    color: var(--ja-fg);
+    font-family: var(--ja-mono);
+}
+.ja-sidebar a { font-size: 11px; color: var(--pp-orange); text-decoration: none; font-weight: 500; }
+.ja-sidebar a:hover { text-decoration: underline; }
+.ja-progress {
+    height: 3px;
+    background: var(--ja-line-soft);
+    border-radius: 2px;
+    margin-top: 6px;
+    overflow: hidden;
+}
+.ja-progress__fill { height: 100%; background: var(--pp-orange); transition: width 0.3s; }
+.ja-sidebar__divider { height: 1px; background: var(--ja-line-soft); margin: 20px 0; }
+
+/* PLAN CARDS (plans page).
+   Two breakpoints — below 1080px we drop to 2 columns
+   (the cards stay readable at half-width), below 720px we
+   stack vertically. */
+.ja-tier-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin: 20px 0 0;
+    max-width: 900px;
+}
+@media (max-width: 1080px) { .ja-tier-grid { grid-template-columns: repeat(2, 1fr); max-width: 640px; } }
+@media (max-width: 720px)  { .ja-tier-grid { grid-template-columns: 1fr; } }
+/* Sidebar connection state. Green reads as "working" without a
+   label; the grey dot is deliberately not red — being unconfigured
+   is a normal first-run state, not a fault. */
+
+.ja-conn { display: flex; align-items: center; gap: 7px; }
+.ja-conn__dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.ja-conn.is-on  { color: #1f7a4d; }
+.ja-conn.is-on  .ja-conn__dot { background: #1f9d5c; box-shadow: 0 0 0 3px rgba(31,157,92,0.15); }
+.ja-conn.is-off { color: var(--ja-dim); }
+.ja-conn.is-off .ja-conn__dot { background: #b9b4ae; }
+
+.ja-tier-grid > * { align-self: stretch; }
+.ja-tier {
+    border: 1.5px solid var(--ja-line);
+    border-radius: 8px;
+    padding: 18px 18px 14px;
+    background: #fff;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+.ja-tier.is-current { border-color: var(--pp-orange); box-shadow: 0 0 0 3px rgba(202,132,89,0.08); }
+/* Three shades of near-black, lightest to darkest, so the cards
+   read as a sequence before a word is. They are warm blacks, not
+   neutral greys: a slight brown cast sits with the brand copper
+   instead of fighting it.
+
+   Everything inside a card has to be re-coloured to match — the
+   defaults below this point assume a white ground, and inheriting
+   them here would put near-black type on near-black. */
+.ja-tier--free     { background: #33312F; border-color: #46433F; }
+.ja-tier--pro { background: #211F1E; border-color: #35322E; }
+.ja-tier--agency   { background: #100F0E; border-color: #272421; }
+.ja-tier__name { font-family: var(--ja-display); font-size: 18px; font-weight: 600; color: var(--ja-fg); margin: 0 0 6px; text-transform: uppercase; }
+.ja-tier__sites {
+    font-family: var(--ja-mono);
+    font-size: 10px;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin: 0 0 10px;
+}
+.ja-tier__desc { font-size: 12px; color: #666; margin: 0 0 12px; line-height: 1.5; min-height: 36px; }
+.ja-tier__features { list-style: none; padding: 0; margin: 0 0 14px; flex: 1 0 auto; }
+.ja-tier__features li {
+    font-size: 12px;
+    color: var(--ja-fg);
+    padding: 4px 0;
+    border-bottom: 1px dotted #eee;
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+}
+.ja-tier__features li:last-child { border-bottom: 0; }
+.ja-tier__features li::before { content: "✓"; color: var(--pp-orange); font-weight: 600; flex-shrink: 0; }
+.ja-tier__badge {
+    position: absolute;
+    top: -10px;
+    right: 14px;
+    background: var(--pp-orange);
+    color: #fff;
+    font-family: var(--ja-mono);
+    font-size: 9px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 600;
+}
+/* M6.03: tier action buttons. The "Get Pro" primary uses the
+   brand orange; "Included" / "Current" are quieter neutrals
+   so the eye is drawn to the actionable buttons. */
+/* Overflow features, collapsed. The <ul> inside keeps the
+   same styling as the open list, so expanding reads as the
+   list continuing rather than as a different component. The
+   first item loses its top border because the summary above
+   already draws a line. */
+.ja-tier__actions { margin-top: auto; }
+.ja-tier__btn {
+    display: block;
+    text-align: center;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-family: var(--ja-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+}
+.ja-tier__btn--primary {
+    background: var(--pp-orange);
+    color: #fff;
+}
+.ja-tier__btn--primary:hover { background: #FABA8E; border-color: #CA8459; color: #000; }
+.ja-tier__btn--current {
+    background: #f3f3f3;
+    color: #666;
+    cursor: default;
+}
+
+/* MODULE LIST */
+.ja-module-row {
+    display: flex;
+    gap: 14px;
+    padding: 14px 16px;
+    background: var(--ja-surface);
+    border: 1px solid var(--ja-line);
+    border-radius: 8px;
+    margin-bottom: 10px;
+    max-width: 720px;
+    align-items: flex-start;
+}
+.ja-module-row input[type="checkbox"] { margin-top: 3px; flex-shrink: 0; }
+.ja-module-row__title { font-size: 14px; font-weight: 600; color: var(--ja-fg); margin: 0 0 3px; }
+.ja-module-row__desc { font-size: 12px; color: #666; margin: 0; line-height: 1.5; }
+
+/* TIER CARD action buttons (License page) */
+.ja-tier__actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+}
+.ja-tier__btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 12px;
+    font-family: var(--ja-font);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: 6px;
+    border: 1.5px solid transparent;
+    line-height: 1.2;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+    cursor: pointer;
+}
+.ja-tier__btn--primary {
+    background: var(--pp-orange);
+    color: #fff;
+    border-color: var(--pp-orange);
+}
+.ja-tier__btn--primary:hover {
+    background: #FABA8E;
+    border-color: #CA8459;
+    color: #000;
+}
+.ja-tier__btn--ghost {
+    background: #fff;
+    color: var(--ja-fg);
+    border-color: var(--ja-line);
+}
+.ja-tier__btn--ghost:hover {
+    background: #FABA8E;
+    color: #000;
+    border-color: #CA8459;
+}
+.ja-tier__btn--current {
+    background: #f5f5f5;
+    color: var(--ja-dim);
+    border-color: var(--ja-line);
+    cursor: default;
+    pointer-events: none;
+}
+
+/* Dark-card type. Scoped to the three tier classes so nothing else
+   on the page is affected, and placed after the light-ground rules
+   above so it wins without !important. */
+.ja-tier--free,
+.ja-tier--pro,
+.ja-tier--agency { color: #F1EDE8; }
+
+.ja-tier--free .ja-tier__name,
+.ja-tier--pro .ja-tier__name,
+.ja-tier--agency .ja-tier__name { color: #FFFFFF; }
+
+.ja-tier--free .ja-tier__sites,
+.ja-tier--pro .ja-tier__sites,
+.ja-tier--agency .ja-tier__sites,
+.ja-tier--free .ja-tier__desc,
+.ja-tier--pro .ja-tier__desc,
+.ja-tier--agency .ja-tier__desc { color: #A9A29A; }
+
+.ja-tier--free .ja-tier__features li,
+.ja-tier--pro .ja-tier__features li,
+.ja-tier--agency .ja-tier__features li {
+    color: #EAE5DF;
+    border-bottom-color: rgba(255, 255, 255, 0.09);
+}
+/* The copper tick is the one thing that needs no change: it was
+   chosen against white but reads brighter, not weaker, on black. */
+.ja-tier--free .ja-tier__features li::before,
+.ja-tier--pro .ja-tier__features li::before,
+.ja-tier--agency .ja-tier__features li::before { color: var(--pp-orange-soft); }
+
+/* "Current" is an inert label, so it stays quiet — but a light-grey
+   pill would glare on these grounds. */
+.ja-tier--free .ja-tier__btn--current,
+.ja-tier--pro .ja-tier__btn--current,
+.ja-tier--agency .ja-tier__btn--current {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #B8B1A9;
+}
+
+/* The current-tier ring was tuned for a white page; at 8% it
+   disappears against a dark card. */
+.ja-tier--free.is-current,
+.ja-tier--pro.is-current,
+.ja-tier--agency.is-current {
+    border-color: var(--pp-orange);
+    box-shadow: 0 0 0 3px rgba(202, 132, 89, 0.22);
+}
+
+
+/* ==========================================================================
+   Page styles, previously printed inline from their render callbacks.
+   Moved here for the same reason as the shell CSS: the .org review asked
+   for static assets to be enqueued, and one cached file beats seven
+   <style> blocks re-sent on every page view. All selectors are already
+   JOVION-scoped, and this file only loads on JOVION screens.
+   ========================================================================== */
+
+/* --- Setup tab (was admin-page.php:193) --- */
+/* M5.07: sidebar menu icon is now an inline SVG data URI passed
+   to add_menu_page(). WP detects the data URI, adds .svg class
+   to .wp-menu-image, and applies its built-in color-scheme CSS
+   via mask-image. No custom sizing/centering rules needed —
+   WP's default SVG handling renders at 20px and centers it.
+   We only need defensive clamps for the OTHER glyph images
+   that still ship as PNGs (admin page header, chat header). */
+img[src*="/assets/jovion-logo.png"],
+img[src*="/assets/pp-glyph.png"],
+img[src*="/assets/pp-icon.png"] {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+/* M6.19.9: brand button styling applied globally across every
+   JOVION admin page (the body carries a page_jovion-assistant
+   class on all of them). This replaces WordPress's default
+   blue button-primary with the copper-on-black brand styling
+   and hover, so no individual page needs its own button CSS.
+   Scoped to JOVION pages only — other admin screens keep WP's
+   native buttons. The .ja-keep-native escape hatch opts a
+   button out when WP-default look is intentional. */
+body[class*="page_jovion-assistant"] .button-primary:not(.ja-keep-native),
+body[class*="page_jovion-assistant"] .button.button-primary:not(.ja-keep-native) {
+    background: #CA8459;
+    border-color: #CA8459;
+    color: #fff;
+    box-shadow: none;
+    text-shadow: none;
+    font-weight: 600;
+    border-radius: 6px;
+}
+body[class*="page_jovion-assistant"] .button-primary:not(.ja-keep-native):hover,
+body[class*="page_jovion-assistant"] .button-primary:not(.ja-keep-native):focus,
+body[class*="page_jovion-assistant"] .button.button-primary:not(.ja-keep-native):hover,
+body[class*="page_jovion-assistant"] .button.button-primary:not(.ja-keep-native):focus {
+    background: #FABA8E;
+    border-color: #CA8459;
+    color: #000;
+    box-shadow: none;
+}
+/* Secondary buttons: copper outline that fills on hover. */
+body[class*="page_jovion-assistant"] .button:not(.button-primary):not(.button-link-delete):not(.ja-keep-native) {
+    border-color: #CA8459;
+    color: #8a4f2f;
+    border-radius: 6px;
+}
+body[class*="page_jovion-assistant"] .button:not(.button-primary):not(.button-link-delete):not(.ja-keep-native):hover,
+body[class*="page_jovion-assistant"] .button:not(.button-primary):not(.button-link-delete):not(.ja-keep-native):focus {
+    background: #FABA8E;
+    border-color: #CA8459;
+    color: #000;
+}
+
+/* --- provider cards (was admin-page.php:850) --- */
+details.ja-local-guide{max-width:760px;margin:8px 0 20px;border:1px solid #e2e4e7;border-left:4px solid #CA8459;border-radius:8px;background:#faf7f5;font-size:14px;line-height:1.6;}
+details.ja-local-guide > summary{list-style:none;cursor:pointer;padding:12px 16px;font-weight:700;color:#1d2327;display:flex;align-items:center;gap:8px;user-select:none;}
+details.ja-local-guide > summary::-webkit-details-marker{display:none;}
+details.ja-local-guide > summary .ja-chev{color:#CA8459;transition:transform .15s ease;display:inline-block;}
+details.ja-local-guide[open] > summary .ja-chev{transform:rotate(90deg);}
+.ja-local-guide .ja-lg-body{padding:4px 18px 18px;border-top:1px solid #ece7e3;}
+.ja-local-guide h4{font-size:14px;margin:18px 0 4px;color:#1d2327;}
+.ja-local-guide p{margin:8px 0;color:#3c434a;}
+.ja-local-guide code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#f3f0ee;padding:1px 5px;border-radius:4px;font-size:13px;}
+.ja-local-guide pre{background:#f3f0ee;border:1px solid #e2e4e7;border-radius:6px;padding:10px 12px;margin:8px 0;overflow:auto;}
+.ja-local-guide pre code{background:none;padding:0;}
+.ja-local-guide ol,.ja-local-guide ul{margin:6px 0;padding-left:20px;}
+.ja-local-guide li{margin:4px 0;color:#3c434a;}
+.ja-local-guide table{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px;}
+.ja-local-guide th,.ja-local-guide td{text-align:left;padding:7px 9px;border-bottom:1px solid #e7e2de;vertical-align:top;}
+.ja-local-guide th{background:#f1ece8;font-weight:700;}
+.ja-local-guide .ja-rule{background:#fff;border:1px solid #ece7e3;border-left:3px solid #CA8459;border-radius:6px;padding:10px 14px;margin:10px 0;}
+.ja-local-guide .ja-rule strong,.ja-local-guide .ja-copper{color:#b06a3f;}
+.ja-local-guide .ja-note{background:#fff8ec;border:1px solid #f0d9a8;border-radius:6px;padding:9px 13px;margin:10px 0;}
+.ja-local-guide .ok{color:#1a7f37;font-weight:700;}
+.ja-local-guide .no{color:#b32d2e;font-weight:700;}
+
+/* --- tier grid helpers (was admin-page.php:1029) --- */
+details.ja-advanced{max-width:760px;margin:8px 0 4px;border:1px solid #e2e4e7;border-left:4px solid #CA8459;border-radius:8px;background:#faf7f5;}
+details.ja-advanced > summary{list-style:none;cursor:pointer;padding:12px 16px;font-weight:700;color:#1d2327;display:flex;align-items:center;gap:8px;user-select:none;}
+details.ja-advanced > summary::-webkit-details-marker{display:none;}
+details.ja-advanced > summary .ja-chev{color:#CA8459;transition:transform .15s ease;display:inline-block;}
+details.ja-advanced[open] > summary .ja-chev{transform:rotate(90deg);}
+.ja-advanced .ja-adv-body{padding:4px 18px 14px;border-top:1px solid #ece7e3;}
+.ja-advanced .ja-adv-table th{font-weight:600;padding:8px 10px 8px 0;width:auto;}
+.ja-advanced .ja-adv-table td{padding:8px 0;}
+
+/* --- Tools / Test Lab (was admin-page.php:1603) --- */
+/* Test Lab result rows — clean compact list. Click Details to
+   expand the underlying JSON for debugging. */
+.ja-test-row {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-left: 3px solid #d1d5db;
+    border-radius: 4px;
+    margin-bottom: 6px;
+    font-size: 13px;
+}
+.ja-test-row.is-pass { border-left-color: #22c55e; }
+.ja-test-row.is-fail { border-left-color: #ef4444; }
+.ja-test-row__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+}
+.ja-test-row__time {
+    font-family: var(--ja-mono);
+    font-size: 11px;
+    color: #888;
+    min-width: 70px;
+}
+.ja-test-row__tool {
+    font-family: var(--ja-mono);
+    font-weight: 500;
+    color: #181818;
+    flex: 1;
+}
+.ja-test-row__status {
+    font-weight: 500;
+    font-size: 12px;
+}
+.ja-test-row.is-pass .ja-test-row__status { color: #15803d; }
+.ja-test-row.is-fail .ja-test-row__status { color: #b91c1c; }
+.ja-test-row__icon {
+    display: inline-block;
+    width: 16px;
+    margin-right: 4px;
+    font-weight: 700;
+}
+.ja-test-row__http {
+    color: #888;
+    font-weight: 400;
+    margin-left: 4px;
+}
+.ja-test-row__toggle {
+    font-size: 12px;
+    color: var(--pp-orange);
+    text-decoration: none;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 2px 6px;
+}
+.ja-test-row__toggle:hover {
+    color: #d94a18;
+    text-decoration: underline;
+}
+.ja-test-row__body {
+    margin: 0;
+    padding: 10px 12px;
+    border-top: 1px solid #f0f0f0;
+    background: #fafafa;
+    font-family: var(--ja-mono);
+    font-size: 11px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: #444;
+    max-height: 300px;
+    overflow: auto;
+}
+
+/* Run-all bar — sits above the per-result list. */
+.ja-test-runall-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 12px;
+    flex-wrap: wrap;
+}
+.ja-test-runall-status {
+    font-family: var(--ja-mono);
+    font-size: 12px;
+    color: #888;
+}
+.ja-test-runall-status.is-running { color: var(--pp-orange); }
+.ja-test-runall-status.is-done    { color: #15803d; }
+.ja-test-runall-hint {
+    font-size: 12px;
+    color: #888;
+    flex: 1;
+    min-width: 200px;
+}
+
+/* --- Activity tab (was admin-page.php:2353) --- */
+/* Self-contained on purpose. The .ja-backups-table rules live
+   inside render_backups()'s own <style> block, which never runs
+   on this page — so this table was rendering with no padding,
+   no borders and no badge styling at all. That, more than the
+   column widths, is why it read as one dense block. */
+.ja-activity-scroll { overflow-x: auto; }
+.ja-activity-table {
+    table-layout: fixed;
+    width: 100%;
+    min-width: 760px;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+.ja-activity-table th {
+    text-align: left;
+    border-bottom: 2px solid #ddd;
+    font-weight: 600;
+    color: #555;
+}
+.ja-activity-table td { border-bottom: 1px solid #eee; }
+.ja-activity-table tr:hover td { background: #fafafa; }
+.ja-activity-table .ja-context { color: #6b7280; font-size: 11px; }
+.ja-activity-table .ja-op-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-family: var(--ja-font-mono, monospace);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    background: #e5e7eb;
+    color: #374151;
+}
+.ja-activity-table .ja-col-when   { width: 118px; }
+.ja-activity-table .ja-col-by     { width: 148px; }
+.ja-activity-table .ja-col-result { width: 122px; }
+.ja-activity-table .ja-col-do     { width: 108px; }
+
+.ja-activity-table th,
+.ja-activity-table td { padding: 12px 14px; vertical-align: top; }
+.ja-activity-table td:first-child { white-space: nowrap; color: #646970; }
+.ja-activity-table .ja-context { margin-top: 3px; line-height: 1.35; }
+.ja-activity-table .ja-op-badge { white-space: normal; }
+
+.ja-activity-table .ja-result { font-weight: 600; }
+.ja-activity-table .ja-result.is-ok   { color: #065f46; }
+.ja-activity-table .ja-result.is-fail { color: #991b1b; }
+/* Timing reads as an aside to the outcome, on the same line. */
+.ja-activity-table .ja-dur {
+    margin-left: 6px;
+    color: #6b7280;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.ja-activity-table .ja-col-actions { text-align: right; }
+.ja-activity-table .ja-btn-secondary { padding: 4px 12px; font-size: 12px; }
+
+/* --- Backups tab (was admin-page.php:2575) --- */
+.ja-backups-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ja-backups-table th { text-align: left; padding: 10px 12px; border-bottom: 2px solid #ddd; font-weight: 600; color: #555; }
+.ja-backups-table td { padding: 10px 12px; border-bottom: 1px solid #eee; vertical-align: top; }
+.ja-backups-table tr:hover td { background: #fafafa; }
+.ja-backups-table .ja-col-actions { text-align: right; white-space: nowrap; width: 1%; }
+.ja-backups-table .ja-op-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-family: var(--ja-font-mono, monospace);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+.ja-backups-table .ja-op-write    { background: #fef3c7; color: #92400e; }
+.ja-backups-table .ja-op-edit     { background: #dbeafe; color: #1e40af; }
+.ja-backups-table .ja-op-delete   { background: #fecaca; color: #991b1b; }
+.ja-backups-table .ja-op-disable  { background: #e9d5ff; color: #6b21a8; }
+.ja-backups-table .ja-op-enable   { background: #d1fae5; color: #065f46; }
+.ja-backups-table .ja-op-execute  { background: #fed7aa; color: #9a3412; }
+.ja-backups-table .ja-op-default  { background: #e5e7eb; color: #374151; }
+.ja-backups-table .ja-target {
+    font-family: var(--ja-font-mono, monospace);
+    font-size: 12px;
+    color: #1f2937;
+    word-break: break-all;
+}
+.ja-backups-table .ja-context {
+    color: #6b7280;
+    font-size: 11px;
+    margin-top: 2px;
+}
+.ja-backups-table .ja-row-actions form { display: inline-block; margin: 0 2px; }
+.ja-backups-table .ja-row-actions button,
+.ja-backups-table .ja-row-actions a.button {
+    font-size: 12px;
+    padding: 3px 10px;
+    line-height: 1.6;
+}
+.ja-backups-table .ja-truncated-note {
+    font-size: 11px;
+    color: #b45309;
+    font-style: italic;
+}
+.ja-empty-state {
+    padding: 36px 20px;
+    text-align: center;
+    background: #fafafa;
+    border: 1px dashed #ddd;
+    border-radius: 6px;
+    color: #6b7280;
+}
+
+/* --- Connections tab (was hub-connect-admin.php:96) --- */
+.jovion-hub-wrap .button,
+.jovion-hub-wrap .button-primary {
+    background: #CA8459 !important;
+    border-color: #CA8459 !important;
+    color: #fff !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    font-weight: 600 !important;
+    border-radius: 6px !important;
+}
+.jovion-hub-wrap .button:hover,
+.jovion-hub-wrap .button-primary:hover {
+    background: #FABA8E !important;
+    border-color: #CA8459 !important;
+    color: #000 !important;
+}
+

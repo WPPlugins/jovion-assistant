@@ -1,0 +1,64 @@
+/* JOVION AI Playground (M6.17) — copper accents in the admin shell. */
+
+#jovion-playground-app { max-width: 760px; }
+
+.jpg-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.jpg-pill {
+	border: 1px solid #CA8459;
+	background: transparent;
+	color: #1d2327;
+	border-radius: 999px;
+	padding: 6px 16px;
+	cursor: pointer;
+	font-size: 13px;
+}
+.jpg-pill:hover { background: #FABA8E; color: #000; }
+.jpg-pill.is-active { background: #CA8459; color: #000; font-weight: 600; }
+
+.jpg-tplbar { margin: 6px 0 10px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.jpg-tpl-label { color: #646970; }
+.jpg-tpl-chip { display: inline-flex; align-items: center; border: 1px solid #CA8459; border-radius: 999px; overflow: hidden; }
+.jpg-tpl-load { border: 0; background: transparent; padding: 4px 10px; cursor: pointer; color: #1d2327; }
+.jpg-tpl-load:hover { background: #FABA8E; }
+.jpg-tpl-del { border: 0; border-left: 1px solid #CA8459; background: transparent; padding: 4px 8px; cursor: pointer; color: #b32d2e; }
+.jpg-tpl-del:hover { background: #fcefe3; }
+
+.jpg-lang { margin: 6px 0 10px; font-size: 13px; }
+.jpg-lang select { margin-left: 6px; }
+
+.jpg-input {
+	width: 100%;
+	font-family: inherit;
+	font-size: 14px;
+	padding: 10px 12px;
+	border: 1px solid #CA8459;
+	border-radius: 8px;
+}
+.jpg-input:focus { outline: none; box-shadow: 0 0 0 1px #CA8459; }
+
+.jpg-actions { display: flex; gap: 10px; margin: 10px 0; }
+.jpg-error {
+	border-left: 4px solid #b32d2e;
+	background: #fcf0f1;
+	padding: 8px 12px;
+	margin: 10px 0;
+}
+
+.jpg-out { position: relative; margin-top: 14px; }
+.jpg-out-text {
+	background: #000;
+	color: #F5F0EA;
+	border: 1px solid #CA8459;
+	border-radius: 8px;
+	padding: 16px;
+	white-space: pre-wrap;
+	word-break: break-word;
+	font-family: inherit;
+	font-size: 14px;
+	line-height: 1.55;
+	max-height: 480px;
+	overflow-y: auto;
+}
+.jpg-copy { position: absolute; top: 10px; right: 10px; }
+
+.jpg-muted { color: #646970; }
