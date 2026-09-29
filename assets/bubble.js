@@ -1250,6 +1250,7 @@
             } else if (ev.type === 'token') {
                 ensureBubble();
                 streamText += (ev.text || '');
+                bodyEl.classList.add('jv-streaming'); // keeps its line breaks
                 bodyEl.textContent = streamText; // plain + fast while streaming
                 messagesEl.scrollTop = messagesEl.scrollHeight;
             } else if (ev.type === 'done') {
@@ -1261,6 +1262,7 @@
                     if (toolCalls.length > 0) addToolCallSummary(toolCalls);
                     addBotMessage(reply);
                 } else {
+                    bodyEl.classList.remove('jv-streaming');
                     bodyEl.innerHTML = renderMarkdownLite(reply); // clean final
                     if (toolCalls.length > 0) addToolCallSummary(toolCalls);
                 }
@@ -1308,6 +1310,7 @@
                         if (!gotDone) {
                             // stream ended early — keep whatever streamed
                             if (streamText && bodyEl) {
+                                bodyEl.classList.remove('jv-streaming');
                                 bodyEl.innerHTML = renderMarkdownLite(streamText);
                                 history.push({ role: 'assistant', content: streamText });
                                 persistConversation();
@@ -1487,58 +1490,162 @@
         return wrap;
     }
 
-    // Minimal Markdown rendering (escape-first): code blocks, inline
-    // code, bold (*, _), italic, links, bare URL auto-linkification.
+    // Markdown rendering for replies (escape-first). Everything the model
+    // sends is HTML-escaped before any tag is produced, so the only markup
+    // in the result is markup built here. The only attributes set are
+    // href (http/https only, already escaped) and an <ol> start number
+    // (digits only).
     //
-    // Replacement order matters:
-    //   1. Code blocks first (their content shouldn't be touched)
-    //   2. Inline code next (same reason)
-    //   3. Markdown links — done BEFORE emphasis so labels can be
-    //      decorated, and so emphasis surrounding a link gets applied
-    //      to the rendered <a> tag rather than the bracket syntax
-    //   4. Bold (** **, __ __)
-    //   5. Italic (*, _) — single delimiters, careful to not eat
-    //      surviving fragments of the bold passes
-    //   6. Bare URL auto-link
+    // Blocks: fenced code, # / ## / ### headings, * - + bullet lists and
+    // 1. / 1) numbered lists (nested by indentation), horizontal rules,
+    // and paragraphs, where a blank line starts a new paragraph and a
+    // single newline is a line break. Tables and blockquotes stay as text.
+    //
+    // Fenced code is lifted out first and inline code is lifted out of
+    // each block before the inline passes run, so neither is touched by
+    // them. A NUL-delimited token marks the spot; NULs are stripped from
+    // the input so a reply can't forge one.
     function renderMarkdownLite(text) {
-        let s = text
+        const codeBlocks = [];
+        let s = String(text || '')
+            .replace(/\u0000/g, '')
+            .replace(/\r\n?/g, '\n')
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;');
 
-        // Code blocks (fenced).
-        s = s.replace(/```([\s\S]*?)```/g, function(_, code) {
-            return '<pre><code>' + code.replace(/^\n/, '') + '</code></pre>';
+        // Fenced code blocks. A language tag on the opening fence is dropped.
+        s = s.replace(/```[\w+#.-]*[ \t]*\n?([\s\S]*?)```/g, function (_, code) {
+            codeBlocks.push('<pre><code>' + code.replace(/\n$/, '') + '</code></pre>');
+            return '\n\u0000B' + (codeBlocks.length - 1) + '\u0000\n';
         });
-        // Inline code.
-        s = s.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+
+        const out = [];
+        let para = [];     // lines of the paragraph being collected
+        const lists = [];  // open lists, outermost first: { tag, indent }
+        let blank = false; // a blank line since the last list item
+
+        function flushPara() {
+            if (para.length) out.push('<p>' + para.map(renderInline).join('<br>') + '</p>');
+            para = [];
+        }
+        function closeList() {
+            out.push('</li></' + lists.pop().tag + '>');
+        }
+        function closeLists() {
+            while (lists.length) closeList();
+        }
+
+        s.split('\n').forEach(function (raw) {
+            const line = raw.replace(/\t/g, '    ');
+            const trimmed = line.trim();
+            const indent = line.length - line.replace(/^ +/, '').length;
+            let m;
+
+            if (trimmed === '') {
+                flushPara();
+                if (lists.length) blank = true;
+                return;
+            }
+            if ((m = trimmed.match(/^\u0000B(\d+)\u0000$/))) {
+                flushPara(); closeLists(); blank = false;
+                out.push(codeBlocks[+m[1]]);
+                return;
+            }
+            if ((m = line.match(/^ {0,3}(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/))) {
+                flushPara(); closeLists(); blank = false;
+                // In a chat bubble # is a section title, not a page title:
+                // # → h3, ## → h4, ### and deeper → h5.
+                const level = Math.min(m[1].length + 2, 5);
+                out.push('<h' + level + '>' + renderInline(m[2]) + '</h' + level + '>');
+                return;
+            }
+            if (/^ {0,3}([-*_])( *\1){2,} *$/.test(line)) {
+                flushPara(); closeLists(); blank = false;
+                out.push('<hr>');
+                return;
+            }
+            if ((m = line.match(/^( *)([*+-]|(\d{1,9})[.)])[ \t]+(.*)$/))) {
+                flushPara(); blank = false;
+                const tag = m[3] !== undefined ? 'ol' : 'ul';
+                while (lists.length && lists[lists.length - 1].indent > indent) closeList();
+                let top = lists[lists.length - 1];
+                if (top && top.indent === indent && top.tag !== tag) {
+                    closeList();
+                    top = lists[lists.length - 1];
+                }
+                if (!top || indent > top.indent) {
+                    const start = (tag === 'ol' && parseInt(m[3], 10) !== 1)
+                        ? ' start="' + parseInt(m[3], 10) + '"' : '';
+                    out.push('<' + tag + start + '>');
+                    lists.push({ tag: tag, indent: indent });
+                } else {
+                    out.push('</li>');
+                }
+                out.push('<li>' + renderInline(m[4]));
+                return;
+            }
+            if (lists.length && (indent > 0 || !blank) && para.length === 0) {
+                // Continuation of the open list item: indented, or a line
+                // straight after the item with no blank line between.
+                out.push('<br>' + renderInline(trimmed));
+                blank = false;
+                return;
+            }
+            closeLists(); blank = false;
+            para.push(trimmed);
+        });
+        flushPara();
+        closeLists();
+        return out.join('');
+    }
+
+    // Inline Markdown for one block of already-escaped text.
+    //
+    // Replacement order matters:
+    //   1. Inline code is lifted out first so nothing below touches it
+    //   2. Markdown links — done BEFORE emphasis so labels can be
+    //      decorated, and so emphasis surrounding a link gets applied
+    //      to the rendered <a> tag rather than the bracket syntax
+    //   3. Bold (** **, __ __), with *** *** as bold italic
+    //   4. Italic (*, _) — single delimiters, careful to not eat
+    //      surviving fragments of the bold passes
+    //   5. Bare URL auto-link
+    //   6. Inline code goes back in
+    function renderInline(s) {
+        const codes = [];
+        s = s.replace(/`([^`\n]+)`/g, function (_, code) {
+            codes.push('<code>' + code + '</code>');
+            return '\u0000C' + (codes.length - 1) + '\u0000';
+        });
 
         // Markdown links: [label](url) → <a>label</a>. data-md marks
         // them so the bare-URL pass doesn't double-process.
-        s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+        s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)\u0000]+)\)/g,
             '<a data-md href="$2" target="_blank" rel="noopener">$1</a>');
 
         // Bold: **text** OR __text__. Both render as <strong>.
+        s = s.replace(/\*\*\*([^\*\n]+?)\*\*\*/g, '<strong><em>$1</em></strong>');
         s = s.replace(/\*\*([^\*\n]+?)\*\*/g, '<strong>$1</strong>');
         s = s.replace(/__([^_\n]+?)__/g,     '<strong>$1</strong>');
 
         // Italic: *text* OR _text_. Use lookbehind/lookahead to avoid
         // matching inside identifiers or word-internal underscores
         // (e.g. "snake_case_var" stays as-is).
-        s = s.replace(/(^|[\s(])\*([^\*\n]+?)\*(?=[\s.,;!?)]|$)/g, '$1<em>$2</em>');
-        s = s.replace(/(^|[\s(])_([^_\n]+?)_(?=[\s.,;!?)]|$)/g,   '$1<em>$2</em>');
+        s = s.replace(/(^|[\s(>])\*([^\*\s][^\*\n]*?)\*(?=[\s.,;:!?)<]|$)/g, '$1<em>$2</em>');
+        s = s.replace(/(^|[\s(>])_([^_\s][^_\n]*?)_(?=[\s.,;:!?)<]|$)/g,   '$1<em>$2</em>');
 
         // Auto-linkify bare URLs (http/https) that aren't already
         // inside an anchor tag from the Markdown pass.
-        s = s.split(/(<a [^>]*>[^<]*<\/a>)/g).map((chunk, i) => {
+        s = s.split(/(<a [^>]*>[\s\S]*?<\/a>)/g).map((chunk, i) => {
             if (i % 2 === 1) return chunk; // existing <a> region
             return chunk.replace(
-                /(^|[\s(])(https?:\/\/[^\s<)]+)/g,
+                /(^|[\s(])(https?:\/\/[^\s<)\u0000]+)/g,
                 function(_, lead, url) {
                     // Strip trailing punctuation that's clearly
                     // sentence punctuation, not part of the URL.
-                    const m = url.match(/^(.+?)([.,;!?)]+)$/);
+                    const m = url.match(/^(.+?)([.,;:!?)]+)$/);
                     const cleanUrl = m ? m[1] : url;
                     const trail   = m ? m[2] : '';
                     return lead + '<a href="' + cleanUrl + '" target="_blank" rel="noopener">' + cleanUrl + '</a>' + trail;
@@ -1548,7 +1655,7 @@
 
         // Strip the temporary marker we added on Markdown links.
         s = s.replace(/ data-md/g, '');
-        return s;
+        return s.replace(/\u0000C(\d+)\u0000/g, function (_, i) { return codes[+i]; });
     }
 
     // === Touch / front-end hardening (M6.29.29) ===

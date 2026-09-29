@@ -2,7 +2,7 @@
 /**
  * Plugin Name: JOVION AI Assistant
  * Description: AI-powered admin assistant for WordPress. Works with Gemini, OpenAI, Anthropic Claude, Groq, or a fully local model via Ollama / LM Studio. Chat with JOVION to get help managing your site, content, SEO, and marketing.
- * Version:     1.0.9
+ * Version:     1.0.10
  * Author:      JOVIONWP
  * Author URI:  https://jovionwp.com
  * License:     GPL-2.0+
@@ -21,7 +21,7 @@ if (!defined('ABSPATH')) {
 // JOVION_ASSISTANT_VERSION is also used by WP for cache-busting enqueued
 // assets, so it must be unique per release — never ship two builds under
 // one version, or browsers keep the old CSS and JS.
-define('JOVION_ASSISTANT_VERSION', '1.0.9');
+define('JOVION_ASSISTANT_VERSION', '1.0.10');
 define('JOVION_ASSISTANT_FILE', __FILE__);
 define('JOVION_ASSISTANT_DIR', plugin_dir_path(__FILE__));
 define('JOVION_ASSISTANT_URL', plugin_dir_url(__FILE__));

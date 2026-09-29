@@ -78,10 +78,11 @@
    and produced a scrollbar. Reset here rather than per-rule, so
    nothing else drifts as the admin's stylesheet changes.
 
-   Safe to blanket: the transcript renderer only ever emits
-   <pre>/<code>/<a>/<strong>/<em>/<br>, never a list or paragraph,
-   so no reply formatting is flattened by this. .jv-h is a <p> with
-   a class, so it outranks this and keeps its own spacing. */
+   Safe to blanket: since 1.0.10 the transcript renderer does emit
+   paragraphs, headings and lists, and the `.jv-body` rules further
+   down restyle each of them at higher specificity, including putting
+   the list markers back. .jv-h is a <p> with a class, so it outranks
+   this and keeps its own spacing. */
 #jovion-bubble-window ul,
 #jovion-bubble-window ol,
 #jovion-bubble-window li,
@@ -733,6 +734,52 @@
     content: "> ";
     color: var(--pp-orange);
 }
+/* Raw text while a reply streams in, so its line breaks show before the
+   finished reply is rendered as Markdown. */
+#jovion-bubble-window .jv-body.jv-streaming { white-space: pre-wrap; }
+/* Rendered Markdown blocks. Every property is set outright: wp-admin and
+   front-end themes both style bare h3–h5, p, ul and ol. */
+#jovion-bubble-window .jv-body p,
+#jovion-bubble-window .jv-body ul,
+#jovion-bubble-window .jv-body ol {
+    margin: 0 0 10px;
+    padding: 0;
+    font-size: inherit;
+    line-height: inherit;
+    color: inherit;
+}
+#jovion-bubble-window .jv-body ul,
+#jovion-bubble-window .jv-body ol { padding-left: 1.4em; }
+#jovion-bubble-window .jv-body ul { list-style: disc outside; }
+#jovion-bubble-window .jv-body ul ul { list-style-type: circle; }
+#jovion-bubble-window .jv-body ol { list-style: decimal outside; }
+#jovion-bubble-window .jv-body li { margin: 0 0 4px; padding: 0; line-height: inherit; list-style: inherit; }
+#jovion-bubble-window .jv-body li::marker { color: var(--pp-orange); }
+#jovion-bubble-window .jv-body li > ul,
+#jovion-bubble-window .jv-body li > ol { margin: 4px 0 0; }
+#jovion-bubble-window .jv-body h3,
+#jovion-bubble-window .jv-body h4,
+#jovion-bubble-window .jv-body h5 {
+    margin: 14px 0 6px;
+    padding: 0;
+    font-family: var(--jv-display);
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+    text-transform: none;
+    color: var(--jv-fg);
+}
+#jovion-bubble-window .jv-body h3 { font-size: 16px; }
+#jovion-bubble-window .jv-body h4 { font-size: 15px; }
+#jovion-bubble-window .jv-body h5 { font-size: 14px; color: var(--pp-orange-soft); }
+#jovion-bubble-window .jv-body hr {
+    margin: 12px 0;
+    border: 0;
+    border-top: 1px solid var(--jv-line-strong);
+    height: 0;
+}
+#jovion-bubble-window .jv-body > :first-child { margin-top: 0; }
+#jovion-bubble-window .jv-body > :last-child { margin-bottom: 0; }
 #jovion-bubble-window .jv-body strong { color: var(--pp-orange-soft); font-weight: 600; }
 #jovion-bubble-window .jv-body code {
     background: var(--jv-copper-06);

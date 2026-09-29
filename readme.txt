@@ -4,80 +4,180 @@ Tags: ai, ai assistant, chatbot, seo, automation
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.9
+Stable tag: 1.0.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-AI admin assistant for WordPress. Ask about your content, SEO and site health, using Gemini, OpenAI, Claude, Groq or a local model.
+AI assistant and chatbot for WordPress. Run updates, audit SEO and site health, and write faster with Gemini, OpenAI, Claude, Groq or a local model.
 
 == Description ==
 
-JOVION AI Assistant adds an AI chat panel to your WordPress admin. Ask JOVION to help with content, SEO, marketing, code, or just answer questions about your site setup. Bring your own AI: Google Gemini (free tier available), OpenAI, Anthropic Claude, Groq, or a fully self-hosted local model via Ollama / LM Studio — with a local model, requests go only to the server you run.
+**JOVION AI Assistant puts an AI assistant inside your WordPress admin that looks at your actual site before it answers, and can do real maintenance work on it.** Ask what needs updating, which plugins are inactive, or how your SEO looks. JOVION reads your site first, then replies. Ask it to run the updates and it does, once you confirm.
 
-**Features:**
+Bring your own AI: Google Gemini (free tier available), OpenAI, Anthropic Claude, Groq, or a local model through Ollama or LM Studio. You pay your provider directly, or nothing at all with a local model or a free tier. JOVION needs no account and no licence key, on as many sites as you like.
 
-* Admin AI chat panel in wp-admin — ask about your site, content, SEO, marketing or code
-* Bring your own provider: Google Gemini, OpenAI, Anthropic Claude, Groq, or a local model via Ollama / LM Studio
+[Documentation](https://jovionwp.com/documentation/) | [Knowledge base](https://jovionwp.com/knowledge-base/)
+
+= AI chat in your WordPress admin =
+
+* A chat bubble in the corner of wp-admin opens the assistant on whatever screen you are working on
 * Grounded answers: JOVION can read your posts, pages, plugins, themes, taxonomies and ACF fields before replying
-* Read-only file inspection — read a file, list a directory
-* Audits on demand: site health, media library, SEO inventory, and maintenance reports
-* Run WordPress updates from chat — plugins, themes and core — plus install, activate and deactivate plugins
-* Editor Copilot in the block editor — rewrite, fix grammar, translate, summarize, and suggest titles and excerpts
-* AI Playground — a tool-free workspace for quick AI tasks, with saved prompt templates
+* Ask about content, SEO, marketing or code, or about how your site is set up
+* Read-only file inspection: read a file, list a directory
 * Persistent memory: notes you ask JOVION to remember, reused in later chats
 * Editable persona: set JOVION's tone, scope and safety conventions yourself
-* Optional visitor-facing chatbot — off by default. Add it to any page with the [jovion_chat] shortcode; when enabled it applies origin checks and per-visitor and site-wide rate limits. The chat panel can show a small "Powered by JOVION" credit link — off by default, switched on only if you choose to
-* A daily count of the requests JOVION has sent to your AI provider
-* Optional Connections screen, to facilitate clients running an Agency Hub: pair this site with a JOVION Agency Hub (part of JOVION Agency, a paid product — see below) so the agency that looks after your site can read its health and pending updates. Nothing is shared until you create a pairing, and you can revoke it at any time
-* Branded admin UI using Space Grotesk and JetBrains Mono, served from the plugin — no external font requests
+* Voice input through your browser's speech recognition, and spoken replies
+* Attach a screenshot to your question
 
-The admin assistant, the Playground and every setting are available only to users who can manage options. The Editor Copilot is available to anyone who can edit posts, so authors and editors can use it on their own drafts. The visitor chatbot is the one public-facing part, and it stays switched off until you enable it.
+= Site maintenance from chat =
+
+* Update plugins, themes and WordPress core, one at a time or everything at once. The version you were on is recorded in the Activity log
+* Install plugins from WordPress.org, and activate or deactivate them
+* List, update and switch themes
+* JOVION stops and asks you to confirm before it installs, activates or deactivates a plugin, switches your theme or runs updates
+* A restore point is saved before every plugin or theme switch, and the Activity log can revert those switches in one click
+
+= Audits and reports =
+
+* Site health checks
+* Media library audit
+* SEO content inventory, with an optional broken-image check
+* Sitemap and robots.txt checks
+* Maintenance reports on demand
+
+= Write faster =
+
+* Editor Copilot in the block editor: rewrite, fix grammar, translate, summarize, and suggest titles and excerpts. Authors and editors can use it on their own drafts
+* AI Playground: a tool-free workspace for quick AI tasks, with saved prompt templates
+
+= A chatbot for your visitors (optional) =
+
+* Off by default. Add it to any page with the [jovion_chat] shortcode and it appears as a chat bubble on that page, using the persona you set
+* Origin checks, plus per-visitor and site-wide message limits that you set on the Chatbot screen
+* A small "Powered by JOVION" credit link is off by default, and shown only if you switch it on
+
+= Private by design =
+
+* JOVION has no server of its own. Requests go only to the AI provider you choose, and with a local model they go only to the server you run
+* The admin assistant, the Playground and every setting are available only to users who can manage options. The Editor Copilot is available to anyone who can edit posts
+* A daily count of the requests JOVION has sent to your AI provider
+* Admin fonts (Space Grotesk and JetBrains Mono) are served from the plugin, so no external font requests are made
+
+= For agencies and their clients =
+
+* Optional Connections screen, to facilitate clients running an Agency Hub: pair this site with a JOVION Agency Hub (part of JOVION Agency, a paid product — see below) so the agency that looks after your site can read its health and pending updates. Nothing is shared until you create a pairing, and you can revoke it at any time
+
+= Why JOVION? =
+
+* **It works on your site, not just about it.** JOVION checks your real plugins, themes, content and settings before it answers, and can carry out the maintenance it recommends.
+* **Careful with changes.** It asks before it changes anything, saves a restore point before plugin and theme switches, and only reads files.
+* **Your AI, your cost.** Use the provider you already pay for, a free tier, or a local model.
+* **Free on unlimited sites.** Everything described on this page is in this plugin.
 
 == Installation ==
 
-1. In WordPress, go to Plugins → Add New and search for "JOVION AI Assistant"
-2. Install and activate
-3. Get a free Gemini API key at https://aistudio.google.com/app/apikey (note: Google may require you link a Cloud billing account; the free tier remains free within the daily quota)
-4. Go to JOVION AI Assistant → Setup, paste key, test, enable
-5. Look for the chat bubble in the bottom corner
+= From your WordPress dashboard =
 
-== Choosing an AI Provider (and understanding rate limits) ==
+1. Go to Plugins → Add Plugin (called "Add New Plugin" in older WordPress versions)
+2. Search for "JOVION AI Assistant"
+3. Click Install Now, then Activate
 
-JOVION works with five providers: Google Gemini, OpenAI, Anthropic Claude, Groq, or a local model (Ollama / LM Studio). You only need ONE. A few things are worth understanding before you pick, because every provider's FREE tier has limits that are easy to hit during normal use.
+= Manual installation =
 
-**The most important thing to know:** free tiers are for trying a provider out, not for daily production use. AI agents like JOVION make several API requests for a single chat message (one for the reply, plus one per tool the assistant uses to get something done), so a handful of chats can add up to dozens of API requests quickly. If you plan to use JOVION regularly, add billing to your provider key or choose a provider with a higher free allowance.
+1. Download the plugin zip from this page
+2. Go to Plugins → Add Plugin → Upload Plugin, choose the zip and click Install Now
+3. Activate the plugin
 
-**Google Gemini** — Easiest to start (free key, no card needed at first). JOVION's default Gemini model, Gemini 3.1 Flash-Lite, has the most generous free allowance (about 500 requests a day at the time of writing); other Flash models allow only about 20 a day on the free tier. When you pass the limit you will see an "HTTP 429 / quota exceeded" message — that is Google's limit, not a JOVION error. To lift it, add billing in Google AI Studio (Flash is very cheap pay-as-you-go — typically a fraction of a cent per request). Note: Google's published free-tier limits change periodically; check https://ai.dev/rate-limit for the current numbers and your live usage.
+= First setup (about two minutes) =
 
-**Groq** — A strong free choice for everyday use. Much more generous free limits than Gemini's free tier and very fast, using open-weight models. Good if you want to stay free without hitting a wall after a few chats.
+1. Get a free Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey) (Google may ask you to link a Cloud billing account; the free tier stays free within its limits). Any of the other providers works too, and a local model needs no key
+2. Go to JOVION AI Assistant → Setup, choose your provider, paste the key and test it
+3. Under "03 / Enable", tick **Enable AI** and click **Save settings**. The chat bubble appears only after AI is enabled and the settings are saved
+4. Open any other admin screen, such as the Dashboard, click the chat bubble in the bottom corner and ask "How is my site doing?"
 
-**OpenAI / Anthropic Claude** — Pay-as-you-go from the first request (no free tier to run out of). The most predictable option if you don't want to think about daily caps; you simply pay for what you use.
+The chat bubble is not shown on JOVION's own settings screens (Setup, Persona, Activity, Display and the other JOVION AI Assistant tabs), so look for it on any other admin page.
 
-**Local (Ollama / LM Studio)** — No key, no cost, no limits, and requests go only to the server you run. Requires you to run a local model, so it suits self-hosters comfortable with that setup.
+== Frequently Asked Questions ==
 
-**One key per app.** If you use the same Gemini key in more than one place (for example, another app on the same Google project), they SHARE the same daily quota and compete for it. If JOVION seems to hit limits faster than your own usage explains, check whether another app is using the same key/project, and give each app its own key (or its own Google project) so they don't compete.
+= Is JOVION free? =
 
-**A 429 / "rate limit" / "quota exceeded" message is never a JOVION bug.** It comes directly from your AI provider and means you have reached that provider's free-tier limit for the minute or the day. The fix is always on the provider side: wait for the window to reset, add billing, switch providers, or use a separate key.
+Yes. Everything described on this page is part of this plugin, works without a licence key and can be used on as many sites as you like. You pay your AI provider directly for what you use, or nothing with a free tier or a local model. JOVION Pro is a separate, paid plugin that adds more tools (see below); this plugin never asks for a key.
+
+= Which AI provider should I start with? =
+
+Google Gemini is the easiest start: the key is free and needs no card at first. Groq has a generous free tier and is very fast. OpenAI and Anthropic Claude are pay-as-you-go from the first request. A local model through Ollama or LM Studio costs nothing and keeps requests on a server you run. See "Choosing an AI Provider" below for the details.
+
+= Do I need an API key? =
+
+For Gemini, OpenAI, Claude and Groq, yes: you create one in your account with that provider and paste it into JOVION AI Assistant → Setup. A local model through Ollama or LM Studio needs no key.
+
+= Why do I see "429", "rate limit" or "quota exceeded"? =
+
+That message comes from your AI provider, not from JOVION. It means you have reached that provider's limit for the minute or the day, which happens quickly on free tiers because one chat message can take several requests. Wait for the limit to reset, add billing with your provider, switch providers, or give JOVION its own key.
+
+= Can JOVION change my site? =
+
+Yes, within limits. It can run plugin, theme and core updates, install plugins from WordPress.org, activate and deactivate plugins, and switch themes. It asks you to confirm each of these first. The chat assistant cannot create or edit posts, and it only reads files, never writes them. The Editor Copilot suggests text in the block editor, and you choose whether to use it.
+
+= Can I undo a change? =
+
+Plugin activations, deactivations and theme switches get a restore point first, and the Activity log reverts them in one click. Updates cannot be reversed in place by WordPress, so JOVION records the version you were on instead; to roll back, reinstall that version.
+
+= Does JOVION add anything to my public site? =
+
+Only the visitor chatbot, and only if you switch it on and place the [jovion_chat] shortcode on a page. Everything else stays in wp-admin.
+
+= What data does JOVION send, and where? =
+
+Nothing goes to JOVION. Your requests go to the AI provider you choose, with the details listed under "External Services" below.
+
+= Can I use it with a local model? =
+
+Yes. Choose Local (Ollama / LM Studio) in Setup and point JOVION at your server. Requests then go only to the address you enter.
+
+= Who can use the assistant? =
+
+Users who can manage options (administrators, on a standard site) can use the chat, the Playground and the settings. Anyone who can edit posts can use the Editor Copilot.
+
+= What does JOVION Pro add? =
+
+JOVION Pro is a separate plugin that works alongside this one. It adds tools such as post and page creation from chat, image search and generation, page-builder and WooCommerce tools, and the chat bubble on every page. See "JOVION Pro and Agency" below for the full lists.
+
+= Where can I get help? =
+
+Ask in this plugin's support forum on WordPress.org, or read the [documentation](https://jovionwp.com/documentation/).
+
+== Screenshots ==
+
+1. The admin chat: ask about your site and JOVION reads it before it answers.
+2. Running updates from chat, with JOVION asking you to confirm first.
+3. Setup: pick your AI provider, from Gemini, OpenAI, Claude and Groq to a local model.
+4. The Editor Copilot in the block editor, fixing the grammar and spelling of a selected paragraph.
+5. The Activity log, where plugin and theme switches can be reverted in one click.
+6. The optional visitor chatbot on a page.
+
+== Choosing an AI Provider ==
+
+You need one provider. Free tiers are for trying JOVION out: one chat message can take several requests, so daily use soon reaches a free tier's limit.
+
+* **Google Gemini:** a free key with no card needed at first. Your free-tier limit varies by account and model; Google shows it on its [rate limit page](https://aistudio.google.com/rate-limit).
+* **Groq:** a generous, very fast free tier using open-weight models.
+* **OpenAI and Anthropic Claude:** pay-as-you-go from the first request.
+* **Local (Ollama / LM Studio):** no key and no cost. Requests go only to the server you run.
+
+A "429" or "quota exceeded" message comes from your provider, not from JOVION. Give JOVION its own key, because apps that share a key share its quota. The full guide is in the [documentation](https://jovionwp.com/documentation/#providers), with fixes for common errors under [troubleshooting](https://jovionwp.com/documentation/#troubleshooting).
 
 == External Services ==
 
-JOVION talks to no service of its own. It contacts the AI providers you have saved a key for, in the situations listed below. Nothing is sent on activation or on a schedule. When you ask JOVION to install or update a plugin, theme or WordPress itself, WordPress's own installer and update check contact WordPress.org, exactly as they do from the Plugins and Updates screens.
+JOVION has no server of its own. It contacts the services below only when you use the feature concerned, never on activation or on a schedule. Full details: [External Services](https://jovionwp.com/external-services/).
 
-**AI providers (you choose one; hosted providers need your key).** A request goes to the provider you have made active when you send a chat message, run a tool, test a connection, use the Editor Copilot on a post (the selected text or the post content), run a Playground prompt, or when a visitor uses the site chatbot. For the admin chat, the request contains your message and the conversation so far, any screenshot you attach, the results of tools JOVION runs for you (for example post content, or a file you asked it to read), your saved Memory notes, and a short description of the site so answers fit it: the site name and address, WordPress and PHP versions, timezone, your first or display name, the active theme, and the active plugins with their versions. The site chatbot sends only the visitor's messages, the site name and the persona you set. Your key goes with each request:
-
-* Google Gemini — https://ai.google.dev/gemini-api/terms — https://policies.google.com/privacy
-* OpenAI — https://openai.com/policies/terms-of-use — https://openai.com/policies/privacy-policy
-* Anthropic Claude — https://www.anthropic.com/legal/commercial-terms — https://www.anthropic.com/legal/privacy
-* Groq — https://groq.com/terms-and-conditions/ — https://groq.com/privacy-policy/
-* Ollama / LM Studio — a server you run yourself, on your own computer or a server you control. Requests go only to the address you enter. If that address is a tunnel (for example Cloudflare Tunnel), the traffic passes through the tunnel provider on its way to your computer.
-
-**Model lists.** When you open the Setup screen, JOVION asks each hosted provider you have saved a key for which models it currently offers, so the Model menu only lists models that exist. This sends your key to that provider's model-list endpoint and nothing else. The answer is kept for 12 hours (a failed attempt is retried after 15 minutes), and the Refresh models button asks again on demand. This only happens when an administrator opens that screen or presses the button.
-
-**Broken image check (optional).** If you turn on the broken-image check in the SEO inventory, JOVION sends a HEAD request (no page content, no key) to each image address found in your posts and pages, to see whether the image still loads. Those addresses can point to any host your content links to. The check runs only when you ask for it.
-
-**Voice.** The admin chat's microphone uses your browser's built-in speech recognition. JOVION sends no audio itself, but some browsers (for example Chrome and Edge) send the audio to their own vendor's servers to recognise it. Spoken replies use your browser's built-in voices.
-
-**Connections (optional).** The Connections screen is there to facilitate clients running an Agency Hub: it lets a site be monitored by a JOVION Agency Hub, which is part of JOVION Agency, a paid product. The client site itself needs only this free plugin. If you create a pairing on the Connections screen, the site you paired with can call this site's REST API with the pairing token and read a status report: the site name and address, the WordPress, PHP and JOVION versions, which plugins, themes and core have updates pending (with their current and new versions), and whether the site uses HTTPS. The request comes from that site; this plugin sends nothing out. Nothing is readable until you create a pairing, and revoking it on the same screen cuts off access immediately.
+* **Your AI provider**, with your key: your message and conversation, attachments, tool results, your saved Memory notes and a short site description, when you chat, test a connection, or use the Editor Copilot or Playground. The visitor chatbot sends only the visitor's messages, the site name and your persona. Terms and privacy: [Google Gemini](https://ai.google.dev/gemini-api/terms) ([privacy](https://policies.google.com/privacy)), [OpenAI](https://openai.com/policies/terms-of-use) ([privacy](https://openai.com/policies/privacy-policy)), [Anthropic Claude](https://www.anthropic.com/legal/commercial-terms) ([privacy](https://www.anthropic.com/legal/privacy)), [Groq](https://groq.com/terms-and-conditions/) ([privacy](https://groq.com/privacy-policy/)).
+* **Local models** (Ollama / LM Studio): requests go only to the server you run, or through a tunnel you choose.
+* **Model lists:** opening Setup sends your key to your provider to list its models (kept for 12 hours).
+* **Broken-image check** (optional): a HEAD request to each image address in your content, only when you run it.
+* **Voice:** your browser's speech recognition; some browsers send the audio to their vendor.
+* **WordPress.org:** installs and updates you ask for use WordPress's own installer.
+* **Connections** (optional): a paired JOVION Agency Hub can read this site's status (versions, pending updates, HTTPS) until you revoke the pairing.
 
 
 == Bundled Resources and Credits ==
@@ -86,21 +186,53 @@ Everything bundled with this plugin is licensed compatibly with GPLv2 or later.
 
 **Fonts** (served from the plugin; no external font requests are made):
 
-* Space Grotesk — SIL Open Font License 1.1 — https://github.com/floriankarsten/space-grotesk — https://openfontlicense.org/
-* JetBrains Mono — SIL Open Font License 1.1 — https://github.com/JetBrains/JetBrainsMono — https://openfontlicense.org/
+* [Space Grotesk](https://github.com/floriankarsten/space-grotesk) — [SIL Open Font License 1.1](https://openfontlicense.org/)
+* [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) — [SIL Open Font License 1.1](https://openfontlicense.org/)
 
-== JOVION Pro (a separate plugin) ==
+== JOVION Pro and Agency ==
 
-Everything described above is part of this plugin and works without a licence key. JOVION Pro is a separate plugin, available from jovionwp.com, that adds its own tools alongside it:
+Everything above is part of this free plugin and works without a licence key. [JOVION Pro](https://jovionwp.com/pricing/) is a separate plugin that adds more tools alongside it. Its licence key is entered in Pro; this plugin never asks for one.
 
-* **Pro** (1 site) — the chat bubble on every page with no shortcode, plus its appearance controls (avatar, panel colours, custom CSS, position), post/page creation and editing from chat, categories and tags, royalty-free image search and AI image generation, full file management, plugin deletion, server-side voice transcription, AI meta descriptions, extra Copilot actions (continue writing, meta descriptions, slugs), Playground run history, unused-image cleanup, and guided capability modules. Email support.
-* **Agency** (3 sites) — everything in Pro, plus the Multi-Site Agency Hub (monitor client sites from one dashboard), scheduled fleet audits with email/Telegram digests, and a white-label visitor chatbot. Email support.
+= Pro features (1 site) =
 
-Pro's licence key is entered in the Pro plugin; this plugin never asks for one.
+* **Content from chat:** create, update and delete posts and pages, plus categories and tags.
+* **Blog-post automation:** new posts with AI-generated featured images.
+* **Image tools:** royalty-free image search, AI image generation, import, alt text, image analysis and unused-image cleanup.
+* **SEO Sweep:** site-wide fixes, AI meta descriptions and robots meta.
+* **More Copilot actions:** continue writing, meta descriptions and slugs, plus Playground run history.
+* **Page builders:** Elementor and Bricks tools, and a Design System of brand tokens the AI follows.
+* **WooCommerce and ACF tools.**
+* **Knowledge Base (RAG) and Assistants:** answers grounded in your own documents, and reusable personas.
+* **Chat Bot on every page:** no shortcode needed, with avatar, colours, custom CSS, position and voice.
+* **MCP connections:** use your site's tools from external AI clients.
+* **Full file management:** write, edit and delete files, and remove plugins.
+* **Server-side voice transcription.**
+* **Updates and email support** while your licence is active.
 
-If JOVION Pro is installed but not yet switched on, or switched on without its licence key, this plugin shows a setup notice naming the missing step, so someone who has installed Pro is not left with it silently doing nothing. These notices appear only when JOVION Pro is installed, and disappear once both steps are done.
+= Agency features (3 sites) =
+
+* **Everything in Pro**, licensed for three sites.
+* **Multi-Site Agency Hub:** monitor client sites from one dashboard.
+* **Scheduled fleet audits:** with email and Telegram digests.
+* **AI Forms:** a conversational form builder.
+* **Client reports.**
+* **REST API access.**
+* **White-label visitor chatbot:** the "Powered by JOVION" credit removed.
+* **Updates and email support** while your licence is active.
+
+If JOVION Pro is installed but not yet activated or licensed, this plugin shows a notice naming the missing step. The notice appears only when Pro is installed.
+
+== Disclaimer ==
+
+JOVION connects your WordPress site to the AI service you choose. You need your own API key and must follow that provider's terms of service; links to each provider's terms and privacy policy are under External Services above. Check your usage and costs in your provider's own dashboard, which is the accurate record.
+
+AI can be wrong: review what JOVION produces before you rely on it or publish it, and keep backups of your site. JOVIONWP, the developer of JOVION, is not responsible for any issues or losses caused by using the plugin or AI-generated content. Talk to a legal expert about the laws that apply to you, and follow them. JOVION stores its data only in your own WordPress database, and keeping your site secure is your responsibility. Read the [full disclaimer](https://jovionwp.com/disclaimer/).
 
 == Changelog ==
+
+= 1.0.10 =
+* Chat replies now show their formatting: headings, bulleted and numbered lists (including nested ones), paragraphs, line breaks and code, where before they ran together as one paragraph with the Markdown symbols showing. A reply keeps its line breaks while it is still arriving, too.
+* The confirmation JOVION asks for before changing a plugin or theme now names it, for example "update plugin Akismet Anti-spam (akismet/akismet.php)" instead of just "update plugin". The same wording appears in the Activity log.
 
 = 1.0.9 =
 * Requires WordPress 6.9 or later. Tools now register with WordPress's own Abilities API instead of a bundled copy of it.

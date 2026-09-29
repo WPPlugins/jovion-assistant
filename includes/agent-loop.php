@@ -933,11 +933,13 @@ class Jovion_Assistant_Agent_Loop {
             return $described;
         }
 
-        // Pull the most identifying argument, if any.
+        // Pull the most identifying argument, if any. plugin_file and
+        // stylesheet come first: they are what the plugin and theme tools
+        // actually take, and without them the prompt read "update plugin."
         $detail = '';
-        foreach (['plugin', 'plugin_slug', 'slug', 'theme', 'theme_slug', 'file', 'path', 'post_id', 'id', 'name', 'title', 'url'] as $k) {
+        foreach (['plugin_file', 'plugin_name', 'plugin', 'plugin_slug', 'stylesheet', 'theme_name', 'theme', 'theme_slug', 'slug', 'file', 'path', 'post_id', 'id', 'name', 'title', 'url'] as $k) {
             if (isset($args[$k]) && is_scalar($args[$k]) && (string) $args[$k] !== '') {
-                $detail = ' `' . (string) $args[$k] . '`';
+                $detail = ' ' . self::describe_target($k, (string) $args[$k]);
                 break;
             }
         }
@@ -951,6 +953,42 @@ class Jovion_Assistant_Agent_Loop {
         // nothing to translate — the verb and the detail are each already
         // localized (or are a literal identifier) by the time they arrive.
         return $verb . $detail;
+    }
+
+    /**
+     * Name an installed plugin or theme the way the admin knows it, e.g.
+     * "Akismet Anti-spam (`akismet/akismet.php`)", resolving the argument the
+     * same way the tool will. Anything else, or an argument that doesn't
+     * resolve to exactly one installed item, is shown as given.
+     */
+    private static function describe_target(string $key, string $value): string {
+        $raw = '`' . $value . '`';
+        if (!class_exists('Jovion_Assistant_Resolvers')) {
+            return $raw;
+        }
+
+        $name = '';
+        $id   = '';
+        if (in_array($key, ['plugin_file', 'plugin_name', 'plugin', 'plugin_slug'], true)) {
+            $file = Jovion_Assistant_Resolvers::plugin_file($value);
+            if (is_string($file)) {
+                $all  = get_plugins(); // plugin_file() loaded plugin.php
+                $id   = $file;
+                $name = (string) ($all[$file]['Name'] ?? '');
+            }
+        } elseif (in_array($key, ['stylesheet', 'theme_name', 'theme', 'theme_slug'], true)) {
+            $stylesheet = Jovion_Assistant_Resolvers::theme_stylesheet($value);
+            if (is_string($stylesheet)) {
+                $id   = $stylesheet;
+                $name = (string) wp_get_theme($stylesheet)->get('Name');
+            }
+        }
+
+        $name = trim(wp_strip_all_tags($name));
+        if ($id === '') {
+            return $raw;
+        }
+        return $name !== '' ? $name . ' (`' . $id . '`)' : '`' . $id . '`';
     }
 
     // -------------------------------------------------------------------------
