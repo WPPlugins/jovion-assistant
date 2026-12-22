@@ -1,18 +1,18 @@
 === JOVION AI Assistant ===
 Contributors: dineshsatro
-Tags: ai, ai assistant, chatbot, seo, automation
+Tags: ai assistant, ai agent, maintenance, chatbot, ai
 Requires at least: 6.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.10
+Stable tag: 1.0.11
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-AI assistant and chatbot for WordPress. Run updates, audit SEO and site health, and write faster with Gemini, OpenAI, Claude, Groq or a local model.
+AI agent for managing WordPress: run updates, install plugins, check site health and SEO, and write with Gemini, OpenAI, Claude or a local model.
 
 == Description ==
 
-**JOVION AI Assistant puts an AI assistant inside your WordPress admin that looks at your actual site before it answers, and can do real maintenance work on it.** Ask what needs updating, which plugins are inactive, or how your SEO looks. JOVION reads your site first, then replies. Ask it to run the updates and it does, once you confirm.
+**JOVION AI Assistant is an AI agent for managing WordPress. It works inside your admin, looks at your actual site before it answers, and can do real maintenance work on it, after you confirm.** Ask what needs updating, which plugins are inactive, or how your SEO looks. JOVION reads your site first, then replies. Ask it to run the updates and it does, once you confirm.
 
 Bring your own AI: Google Gemini (free tier available), OpenAI, Anthropic Claude, Groq, or a local model through Ollama or LM Studio. You pay your provider directly, or nothing at all with a local model or a free tier. JOVION needs no account and no licence key, on as many sites as you like.
 
@@ -103,6 +103,10 @@ The chat bubble is not shown on JOVION's own settings screens (Setup, Persona, A
 
 Yes. Everything described on this page is part of this plugin, works without a licence key and can be used on as many sites as you like. You pay your AI provider directly for what you use, or nothing with a free tier or a local model. JOVION Pro is a separate, paid plugin that adds more tools (see below); this plugin never asks for a key.
 
+= How is JOVION different from other AI plugins for WordPress? =
+
+Most AI plugins for WordPress are built to write content or to add a chatbot for visitors. JOVION is built to look after the site itself. It reads your real plugins, themes, content and settings before it answers. It can run updates, install and switch plugins and themes after you confirm, and it saves a restore point before plugin and theme switches so you can undo them. It also writes in the block editor and can add an optional visitor chatbot. It is free on unlimited sites with your own AI provider or a local model.
+
 = Which AI provider should I start with? =
 
 Google Gemini is the easiest start: the key is free and needs no card at first. Groq has a generous free tier and is very fast. OpenAI and Anthropic Claude are pay-as-you-go from the first request. A local model through Ollama or LM Studio costs nothing and keeps requests on a server you run. See "Choosing an AI Provider" below for the details.
@@ -122,6 +126,8 @@ Yes, within limits. It can run plugin, theme and core updates, install plugins f
 = Can I undo a change? =
 
 Plugin activations, deactivations and theme switches get a restore point first, and the Activity log reverts them in one click. Updates cannot be reversed in place by WordPress, so JOVION records the version you were on instead; to roll back, reinstall that version.
+
+JOVION Pro, a separate plugin, also saves a restore point when it changes posts, pages, SEO fields, custom fields, files and page-builder layouts. JOVION keeps the latest 5 restore points (10 with Pro, 20 with Agency). Updates, deleted plugins, deleted images and custom PHP can't be undone this way, so keep a full backup.
 
 = Does JOVION add anything to my public site? =
 
@@ -229,6 +235,11 @@ JOVION connects your WordPress site to the AI service you choose. You need your 
 AI can be wrong: review what JOVION produces before you rely on it or publish it, and keep backups of your site. JOVIONWP, the developer of JOVION, is not responsible for any issues or losses caused by using the plugin or AI-generated content. Talk to a legal expert about the laws that apply to you, and follow them. JOVION stores its data only in your own WordPress database, and keeping your site secure is your responsibility. Read the [full disclaimer](https://jovionwp.com/disclaimer/).
 
 == Changelog ==
+
+= 1.0.11 =
+* Tested with WordPress 7.2.
+* The Editor Copilot sidebar now uses the block editor's current sidebar API, so WordPress 7.2 no longer logs a deprecation warning for it.
+* After two weeks of use, JOVION asks once whether you would leave a review on WordPress.org. "Leave a review" or "Don't ask again" hides it for good.
 
 = 1.0.10 =
 * Chat replies now show their formatting: headings, bulleted and numbered lists (including nested ones), paragraphs, line breaks and code, where before they ran together as one paragraph with the Markdown symbols showing. A reply keeps its line breaks while it is still arriving, too.

@@ -14,14 +14,17 @@
 (function (wp) {
 	'use strict';
 
-	if (!wp || !wp.plugins || !wp.editPost) return;
+	// wp.editor has carried the sidebar slots since WP 6.6; WP 7.2 deprecates
+	// the wp.editPost copies. Fall back only for safety.
+	var slots = (wp && wp.editor && wp.editor.PluginSidebar) ? wp.editor : (wp && wp.editPost);
+	if (!wp || !wp.plugins || !slots || !slots.PluginSidebar) return;
 
 	var el = wp.element.createElement;
 	var useState = wp.element.useState;
 	var __ = wp.i18n.__;
 	var registerPlugin = wp.plugins.registerPlugin;
-	var PluginSidebar = wp.editPost.PluginSidebar;
-	var PluginSidebarMoreMenuItem = wp.editPost.PluginSidebarMoreMenuItem;
+	var PluginSidebar = slots.PluginSidebar;
+	var PluginSidebarMoreMenuItem = slots.PluginSidebarMoreMenuItem;
 	var components = wp.components;
 	var PanelBody = components.PanelBody;
 	var Button = components.Button;

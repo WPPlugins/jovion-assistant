@@ -2,7 +2,7 @@
 /**
  * Plugin Name: JOVION AI Assistant
  * Description: AI-powered admin assistant for WordPress. Works with Gemini, OpenAI, Anthropic Claude, Groq, or a fully local model via Ollama / LM Studio. Chat with JOVION to get help managing your site, content, SEO, and marketing.
- * Version:     1.0.10
+ * Version:     1.0.11
  * Author:      JOVIONWP
  * Author URI:  https://jovionwp.com
  * License:     GPL-2.0+
@@ -21,7 +21,7 @@ if (!defined('ABSPATH')) {
 // JOVION_ASSISTANT_VERSION is also used by WP for cache-busting enqueued
 // assets, so it must be unique per release — never ship two builds under
 // one version, or browsers keep the old CSS and JS.
-define('JOVION_ASSISTANT_VERSION', '1.0.10');
+define('JOVION_ASSISTANT_VERSION', '1.0.11');
 define('JOVION_ASSISTANT_FILE', __FILE__);
 define('JOVION_ASSISTANT_DIR', plugin_dir_path(__FILE__));
 define('JOVION_ASSISTANT_URL', plugin_dir_url(__FILE__));
@@ -79,9 +79,13 @@ require_once JOVION_ASSISTANT_DIR . 'includes/pro-upsell.php';
 // is connected AND AI is switched on; either alone leaves the plugin inert
 // with no outward sign. Clears itself permanently once both are true.
 require_once JOVION_ASSISTANT_DIR . 'includes/setup-notice.php';
+// 1.0.11: a one-time, dismissible request for a WordPress.org review, shown
+// only after two weeks and a handful of completed actions.
+require_once JOVION_ASSISTANT_DIR . 'includes/review-notice.php';
 if (is_admin()) {
     add_action('plugins_loaded', ['Jovion_Assistant_Pro_Upsell', 'boot'], 20);
     add_action('plugins_loaded', ['Jovion_Assistant_Setup_Notice', 'boot'], 20);
+    add_action('plugins_loaded', ['Jovion_Assistant_Review_Notice', 'boot'], 20);
 }
 
 // M4.52: AI provider abstraction. Order matters — interface must load
@@ -322,6 +326,8 @@ class Jovion_Assistant {
      * Plugin activation: set default options.
      */
     public function activate() {
+        Jovion_Assistant_Review_Notice::mark_installed();
+
         if (false === get_option('jovion_assistant_settings')) {
             update_option('jovion_assistant_settings', [
                 'api_key'          => '',

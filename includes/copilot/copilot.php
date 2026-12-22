@@ -317,7 +317,7 @@ final class Jovion_Assistant_Copilot {
         wp_enqueue_script(
             'jovion-copilot',
             JOVION_ASSISTANT_URL . 'assets/copilot.js',
-            ['wp-plugins', 'wp-edit-post', 'wp-element', 'wp-components', 'wp-data', 'wp-api-fetch', 'wp-i18n', 'wp-blocks', 'wp-hooks'],
+            ['wp-plugins', 'wp-edit-post', 'wp-editor', 'wp-element', 'wp-components', 'wp-data', 'wp-api-fetch', 'wp-i18n', 'wp-blocks', 'wp-hooks'],
             JOVION_ASSISTANT_VERSION,
             true
         );

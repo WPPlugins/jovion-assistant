@@ -25,7 +25,8 @@
  *    {prefix}jovion_assistant_snapshots and
  *    {prefix}jovion_assistant_activity tables
  *  - the per-user dismissal flags (jovion_pro_dismissed_* and
- *    jovion_assistant_setup_notice_hidden user meta)
+ *    jovion_assistant_setup_notice_hidden and
+ *    jovion_assistant_review_answered user meta)
  *
  * The daily Activity clean-up event is unscheduled whatever the toggle
  * says: it is not data, and with the plugin gone nothing would handle it.
@@ -83,7 +84,7 @@ function jovion_assistant_uninstall_user_meta() {
     global $wpdb;
     // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one-time cleanup on uninstall; there is no core API to delete meta by key prefix.
     $wpdb->query(
-        "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE 'jovion\\_pro\\_dismissed\\_%' OR meta_key = 'jovion_assistant_setup_notice_hidden'"
+        "DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE 'jovion\\_pro\\_dismissed\\_%' OR meta_key IN ('jovion_assistant_setup_notice_hidden', 'jovion_assistant_review_answered')"
     );
 }
 
